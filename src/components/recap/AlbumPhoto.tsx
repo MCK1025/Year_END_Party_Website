@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { supabase } from "../../lib/api";
 import { Button } from "../ui";
@@ -7,10 +7,16 @@ export function AlbumPhoto({
   path,
   alt,
   style,
+  description,
+  fallbackCaption,
+  onSize,
 }: {
   readonly path: string;
   readonly alt: string;
   readonly style?: CSSProperties;
+  readonly description?: string;
+  readonly fallbackCaption?: ReactNode;
+  readonly onSize?: (path: string, ratio: number) => void;
 }) {
   const [url, setUrl] = useState("");
   const [failed, setFailed] = useState(false);
@@ -50,10 +56,21 @@ export function AlbumPhoto({
         >
           사진 다시 시도
         </Button>
+        {fallbackCaption}
       </div>
     );
   return url ? (
-    <img src={url} alt={alt} style={style} onError={() => setFailed(true)} />
+    <img
+      src={url}
+      alt={alt}
+      aria-description={description || undefined}
+      style={style}
+      onLoad={({ currentTarget }) => {
+        if (currentTarget.naturalHeight)
+          onSize?.(path, currentTarget.naturalWidth / currentTarget.naturalHeight);
+      }}
+      onError={() => setFailed(true)}
+    />
   ) : (
     <div className="album-placeholder" role="status">
       사진을 불러오는 중…

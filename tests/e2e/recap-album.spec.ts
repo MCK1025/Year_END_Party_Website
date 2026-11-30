@@ -4,6 +4,42 @@ import { sampleFold } from "./sample-fold";
 
 const album = (page: Page) => page.getByRole("region", { name: "1년 회고", exact: true });
 
+test("a portrait PDF page fills the largest uncropped sheet without a caption panel", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await setup(page, "COMPLETED");
+  await page.route("**/storage/v1/object/sign/event-media/*?token=test", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="540" height="960"><rect x="4" y="4" width="532" height="952" fill="ivory" stroke="green"/><text x="140" y="920">원본 사진 자막</text></svg>',
+    }),
+  );
+  await page.goto("/#/afterparty");
+  const view = album(page);
+  await view.getByRole("button", { name: /다음/ }).click();
+  const photo = view.getByRole("img", { name: "사진 1", exact: true });
+  await expect(photo).toBeVisible();
+  await expect(view.getByRole("region", { name: "장면 설명" })).toHaveCount(0);
+  await expect(photo).toHaveAccessibleDescription(/설명 1/);
+  for (const [width, height] of [
+    [390, 844],
+    [844, 390],
+    [1280, 820],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const stage = await view.locator(".album-stage").boundingBox();
+    if (!stage) throw new Error("Album stage missing");
+    const expectedWidth = Math.min(stage.width, (stage.height * 540) / 960);
+    await expect
+      .poll(async () => Math.abs(((await photo.boundingBox())?.width ?? 0) - expectedWidth))
+      .toBeLessThan(2);
+    const bounds = await photo.boundingBox();
+    if (!bounds) throw new Error("Photo missing");
+    expect(Math.abs(bounds.height - (expectedWidth * 960) / 540)).toBeLessThan(2);
+    if (width === 390) expect(bounds.width).toBeGreaterThan(stage.width * 0.95);
+    await expect(photo).toHaveCSS("object-fit", "contain");
+  }
+});
+
 async function sampleTurn(page: Page, direction: "next" | "previous", capture?: string) {
   const selector = direction === "next" ? ".album-volume > .turn-window" : ".album-volume > .album-page";
   const geometry = await sampleFold(page, selector, direction);
@@ -37,7 +73,7 @@ test("opens the hardback once, navigates by button and swipe, and restores a sta
   expect(feed.requests).not.toContain("detail2.png");
   await view.screenshot({ path: `${evidence}/cover.png` });
   await view.getByRole("button", { name: /다음/ }).click();
-  await expect(view.getByRole("heading", { name: "사진 1" })).toBeVisible();
+  await expect(view.getByRole("img", { name: "사진 1" })).toBeVisible();
   await sampleTurn(page, "next", `${evidence}/turn-next.png`);
   await view
     .locator(".album-stage")
@@ -45,23 +81,23 @@ test("opens the hardback once, navigates by button and swipe, and restores a sta
   await view
     .locator(".album-stage")
     .dispatchEvent("pointerup", { pointerId: 3, isPrimary: true, button: 0, clientX: 60, clientY: 114 });
-  await expect(view.getByRole("heading", { name: "사진 2" })).toBeVisible();
+  await expect(view.getByRole("img", { name: "사진 2" })).toBeVisible();
   await sampleTurn(page, "next");
   await page.reload();
-  await expect(view.getByRole("heading", { name: "사진 2" })).toBeVisible();
+  await expect(view.getByRole("img", { name: "사진 2" })).toBeVisible();
   await expect(view.locator(".album-hardback")).toHaveCount(0);
   await feed.refresh([rows[1], rows[0]].flatMap((r, i) => (r ? [{ ...r, sort_order: i }] : [])));
   await expect(view.locator(".album-heading")).toContainText("MOMENT 02");
   await expect(view.locator(".album-controls")).toContainText("4 / 4");
   await expect(view.getByRole("button", { name: /다음/ })).toBeDisabled();
   await view.getByRole("button", { name: /이전/ }).click();
-  await expect(view.getByRole("heading", { name: "사진 1" })).toBeVisible();
+  await expect(view.getByRole("img", { name: "사진 1" })).toBeVisible();
   await sampleTurn(page, "previous", `${evidence}/turn-previous.png`);
   await expect.poll(() => view.locator(".album-page").evaluate((e) => e.getAnimations().length)).toBe(0);
   await view.screenshot({ path: `${evidence}/detail.png` });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await view.getByRole("button", { name: /다음/ }).click();
-  await expect(view.getByRole("heading", { name: "사진 2" })).toBeVisible();
+  await expect(view.getByRole("img", { name: "사진 2" })).toBeVisible();
   expect(await view.locator(".album-page").evaluate((el) => el.getAnimations().length)).toBe(0);
 });
 test("skip, reduced motion, empty collection, photo retry and realtime stage interruption", async ({
@@ -76,6 +112,7 @@ test("skip, reduced motion, empty collection, photo retry and realtime stage int
   const view = album(page);
   await view.getByRole("button", { name: "오프닝 건너뛰기" }).click();
   await expect(view.locator(".album-hardback")).toHaveCount(0);
+  await expect(view.getByRole("heading", { name: "테스트 장 1" })).toBeVisible();
   imageFails = false;
   await view.getByRole("button", { name: "사진 다시 시도" }).click();
   await expect
@@ -85,6 +122,7 @@ test("skip, reduced motion, empty collection, photo retry and realtime stage int
         .evaluate((e) => e instanceof HTMLImageElement && e.naturalWidth),
     )
     .toBe(640);
+  await expect(view.getByRole("region", { name: "장면 설명" })).toHaveCount(0);
   for (const [width, height] of [
     [320, 568],
     [844, 390],
@@ -117,7 +155,7 @@ test("skip, reduced motion, empty collection, photo retry and realtime stage int
   await expect(view).toHaveCount(0);
 });
 
-test("a long scrolled caption stays on the same lines on the outgoing page", async ({ page }) => {
+test("a text-only page preserves the scrolled lines while turning", async ({ page }) => {
   const feed = await setup(page);
   await page.goto("/#/event");
   const view = album(page);
@@ -125,7 +163,7 @@ test("a long scrolled caption stays on the same lines on the outgoing page", asy
   const intro = Array.from({ length: 40 }, (_, i) => `회고 문장 ${i + 1}`).join("\n");
   await feed.refresh(
     rows.map((row, i) =>
-      row.album && i === 0 ? { ...row, album: { ...row.album, introduction: intro } } : row,
+      row.album && i === 0 ? { ...row, album: { ...row.album, cover_path: null, introduction: intro } } : row,
     ),
   );
   const caption = view.locator(".album-page .album-caption");
@@ -191,7 +229,7 @@ test("phone profile keeps navigation reachable and falls back when the opening c
     await expect(view.getByRole("button", { name: /다음/ })).toBeVisible();
     await expect(view.locator(".album-hardback")).toHaveCount(0);
     await view.getByRole("button", { name: /다음/ }).tap();
-    await expect(view.getByRole("heading", { name: "사진 1" })).toBeVisible();
+    await expect(view.getByRole("img", { name: "사진 1" })).toBeVisible();
     expect(await view.locator(".album-page").evaluate((el) => el.getAnimations().length)).toBe(0);
   } finally {
     await context.close();

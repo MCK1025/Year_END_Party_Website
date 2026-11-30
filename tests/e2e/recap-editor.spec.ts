@@ -120,7 +120,7 @@ test("saves independent cover and ordered photos, reloads them, gates private me
     await expect(view.locator(".album-image-slot:not([hidden]) img")).toHaveCSS("object-fit", "cover");
     await view.getByRole("button", { name: /다음/ }).click();
     expect((await sampleFold(fresh, ".album-volume > .turn-window", "next")).hinge).toBeCloseTo(0);
-    await expect(view.getByRole("heading", { name: "가로형 테스트" })).toBeVisible();
+    await expect(view.getByRole("img", { name: "가로형 테스트" })).toBeVisible();
     await expect(view.locator(".album-volume > .album-page .album-image-slot:not([hidden]) img")).toHaveCSS(
       "object-fit",
       "contain",

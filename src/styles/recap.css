@@ -18,7 +18,6 @@
   gap: var(--s2);
 }
 .recap-album-embedded {
-  height: clamp(320px, 105vw, 540px);
   padding-inline: 0;
 }
 .album-heading {
@@ -44,6 +43,10 @@
   font-variant-numeric: tabular-nums;
 }
 .album-stage {
+  container-type: size;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
   min-height: 0;
   perspective: 1100px;
   touch-action: pan-y pinch-zoom;
@@ -51,9 +54,18 @@
   overflow: clip;
 }
 .album-volume {
+  width: 100%;
   height: 100%;
   position: relative;
   transform-style: preserve-3d;
+}
+.album-volume-fitted {
+  max-width: calc(100cqh * var(--album-photo-ratio));
+  max-height: calc(100cqw / var(--album-photo-ratio));
+}
+.album-volume > .turn-window {
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
 }
 .recap-album[data-opening="false"] .album-volume {
   isolation: isolate;
@@ -72,6 +84,9 @@
   min-height: 0;
   position: relative;
   background: var(--paper);
+}
+.album-page-photo {
+  border: 0;
 }
 .album-image-slot,
 .album-image-slot img,

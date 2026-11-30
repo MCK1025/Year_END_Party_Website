@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motionMedia, motionPolicy, observeMotion } from "../../lib/motion";
 import { useBookView } from "../book/preferences";
 import { usePageSwipe } from "../book/usePageSwipe";
@@ -54,6 +54,10 @@ export function AlbumViewer({
   const { still } = useBookView();
   const [selection, setSelection] = useState(() => ({ id: bookmark(storageKey), automatic: false }));
   const [readingWithKeyboard, setReadingWithKeyboard] = useState(false);
+  const [imageRatios, setImageRatios] = useState<Record<string, number>>({});
+  const rememberSize = useCallback((path: string, ratio: number) => {
+    setImageRatios((previous) => (previous[path] === ratio ? previous : { ...previous, [path]: ratio }));
+  }, []);
   const [opening, setOpening] = useState(
     () =>
       !!pages.length && !bookmark(storageKey) && motionPolicy(motionMedia()?.matches, still) === "ALLOWED",
@@ -105,6 +109,12 @@ export function AlbumViewer({
     goToPage(next.id, by > 0);
   }
   const album = albumOf(page.moment);
+  const fit = page.detail ? "contain" : album.fit;
+  const ratio = page.photo && fit === "contain" ? imageRatios[page.photo] : undefined;
+  const photoName = page.detail?.title || page.detail?.description || page.moment.caption;
+  const description = [page.detail?.date, page.detail ? page.detail.description : album.introduction]
+    .filter((text) => text && text !== photoName)
+    .join(" · ");
   const adjacent = [
     ...new Set(
       pages
@@ -129,6 +139,7 @@ export function AlbumViewer({
       }}
       data-opening={opening}
       data-still={still}
+      style={ratio ? ({ "--album-photo-ratio": ratio } as CSSProperties) : undefined}
     >
       <header className="album-heading">
         {embedded ? <h2>1년의 장면들</h2> : <h1>1년의 장면들</h1>}
@@ -147,24 +158,28 @@ export function AlbumViewer({
       </header>
       <div className="album-stage" {...swipe}>
         <div
-          className="album-volume"
+          className={ratio ? "album-volume album-volume-fitted" : "album-volume"}
           onAnimationEnd={(e) => {
             if (e.target === e.currentTarget && e.animationName === "album-unfold") setOpening(false);
           }}
         >
-          <div className="album-page" ref={paper} inert={opening} aria-hidden={opening || undefined}>
+          <div
+            className={page.photo ? "album-page album-page-photo" : "album-page"}
+            ref={paper}
+            inert={opening}
+            aria-hidden={opening || undefined}
+          >
             <div className="album-picture">
               {adjacent.map((path) => (
                 <div className="album-image-slot" key={path} hidden={path !== page.photo}>
                   <AlbumPhoto
                     path={path}
-                    alt={
-                      path === page.photo
-                        ? page.detail?.title || page.detail?.description || page.moment.caption
-                        : ""
-                    }
+                    alt={path === page.photo ? photoName : ""}
+                    description={path === page.photo ? description : ""}
+                    fallbackCaption={path === page.photo ? <PageCaption page={page} /> : undefined}
+                    onSize={rememberSize}
                     style={{
-                      objectFit: page.detail ? "contain" : album.fit,
+                      objectFit: fit,
                       objectPosition: page.detail ? "center" : `${album.x}% ${album.y}%`,
                     }}
                   />
@@ -179,7 +194,7 @@ export function AlbumViewer({
                 </div>
               )}
             </div>
-            <PageCaption key={page.id} page={page} />
+            {!page.photo && <PageCaption key={page.id} page={page} />}
           </div>
           {opening && <BookOpening />}
         </div>

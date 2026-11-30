@@ -23,7 +23,7 @@ test("the completed home autoplays, pauses and allows buttons and swiping while 
   await expect(links.getByRole("link", { name: "혜성식품 인물 카드" })).toBeInViewport();
   await album.getByRole("button", { name: "오프닝 건너뛰기" }).click();
   await expect(album.getByRole("img", { name: "테스트 장 1" })).toBeVisible();
-  await expect(album.getByRole("heading", { name: "사진 1" })).toBeVisible({ timeout: 12000 });
+  await expect(album.getByRole("img", { name: "사진 1" })).toBeVisible({ timeout: 12000 });
   await expect(album.locator(".album-controls")).toContainText("2 / 4");
   await album.getByRole("button", { name: "회고 자동 재생 일시 정지" }).click();
   await page.clock.install();
@@ -60,6 +60,53 @@ test("the completed home autoplays, pauses and allows buttons and swiping while 
   });
 });
 
+test("changing from landscape to portrait keeps the controls and outgoing sheet in place", async ({
+  page,
+}) => {
+  await recapFixture(page, "COMPLETED");
+  await page.route("**/detail1.png?token=test", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="540" height="960"><rect width="540" height="960" fill="ivory"/></svg>',
+    }),
+  );
+  await page.goto("/#/afterparty");
+  const album = page.getByRole("region", { name: "1년 회고", exact: true });
+  await album.getByRole("button", { name: "오프닝 건너뛰기" }).click();
+  await expect(album.locator(".album-volume-fitted")).toBeVisible();
+  const next = album.getByRole("button", { name: /다음/ });
+  await next.scrollIntoViewIfNeeded();
+  const geometry = () =>
+    album.evaluate((el) => {
+      const paper = el.querySelector(".album-volume")?.getBoundingClientRect();
+      const controls = el.querySelector("nav")?.getBoundingClientRect();
+      if (!paper || !controls) throw new Error("Album not ready");
+      return {
+        top: paper.top + scrollY,
+        left: paper.left,
+        height: paper.height,
+        footer: controls.top + scrollY,
+      };
+    });
+  const before = await geometry();
+  await next.click();
+  const copy = album.locator(".album-volume > .turn-window");
+  const outgoing = await copy.evaluate(async (el) => {
+    const motion = el.getAnimations()[0];
+    if (!motion) throw new Error("Missing page turn");
+    motion.pause();
+    await motion.ready;
+    motion.currentTime = 0;
+    const rect = el.getBoundingClientRect();
+    return { top: rect.top + scrollY, left: rect.left };
+  });
+  const after = await geometry();
+  expect(after.height).toBeGreaterThan(before.height);
+  expect(Math.abs(after.footer - before.footer)).toBeLessThan(2);
+  expect(Math.abs(outgoing.top - before.top)).toBeLessThan(2);
+  expect(Math.abs(outgoing.left - before.left)).toBeLessThan(2);
+});
+
 test("reduced motion starts in manual mode and explicit autoplay advances without a fold", async ({
   page,
 }) => {
@@ -79,7 +126,7 @@ test("reduced motion starts in manual mode and explicit autoplay advances withou
   await expect(start).toBeVisible();
 });
 
-test("keyboard readers keep their place until they leave the caption", async ({ page }) => {
+test("keyboard readers keep their place while a photo navigation button has focus", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.install();
   const { album } = await openHome(page);
@@ -87,10 +134,10 @@ test("keyboard readers keep their place until they leave the caption", async ({ 
   await start.focus();
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
-  const caption = album.getByRole("region", { name: "장면 설명" });
-  await expect(caption).toBeFocused();
+  const next = album.getByRole("button", { name: /다음/ });
+  await expect(next).toBeFocused();
   await page.clock.fastForward(15000);
-  await expect(caption).toBeFocused();
+  await expect(next).toBeFocused();
   await expect(album.locator(".album-controls")).toContainText("1 / 4");
   await page.keyboard.press("Shift+Tab");
   await expect(album.getByRole("button", { name: "회고 자동 재생 일시 정지" })).toBeFocused();
