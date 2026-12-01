@@ -1,12 +1,43 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, type Route, test } from "@playwright/test";
 import postgres from "postgres";
 import { okSchema } from "../../supabase/functions/_shared/contracts";
 import { admin, call, command, dashboard, env, eventDate, signAdmin } from "../integration/helpers";
 import { openLogin } from "./invitation-helper";
 
 const sql = postgres(env.DB_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres");
+async function holdAwardsRead(reader: Page, action: "bootstrap" | "dashboard") {
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let claimed = false;
+  let delivered: Promise<void> | undefined;
+  const portal = "**/functions/v1/portal";
+  const intercept = async (route: Route) => {
+    if (claimed || route.request().postDataJSON().action !== action) return route.continue();
+    claimed = true;
+    const response = await route.fetch();
+    expect((await response.json()).state.phase).toBe("AWARDS");
+    delivered = reader.waitForEvent("requestfinished", (req) => req === route.request()).then(() => {});
+    await gate;
+    await route.fulfill({ response });
+  };
+  await reader.route(portal, intercept);
+  if (action === "bootstrap") await reader.evaluate(() => window.dispatchEvent(new Event("online")));
+  else await reader.getByRole("button", { name: "새로고침", exact: true }).click();
+  await expect.poll(() => Boolean(delivered)).toBe(true);
+  return async () => {
+    release();
+    await delivered;
+    await reader.unroute(portal, intercept);
+    await reader.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+  };
+}
 test.beforeAll(async () => {
   await signAdmin();
+  await sql`delete from public.surveys where employee_id=(select id from private.employees where employee_no='TEST-001')`;
   await sql`update private.settings set started_at=null,enabled=true,survey_open=true,nomination_open=true`;
   await command("waiting");
   await eventDate(false);
@@ -109,9 +140,13 @@ test("guest saves a story, then sees organizer reveals live through the ending",
   await expect(page.getByText("우주를 걷는 사람", { exact: true })).toBeVisible();
   await organizer.getByRole("button", { name: "다음 힌트 공개" }).click();
   await expect(page.getByText("새벽에 빵을 굽습니다", { exact: true })).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText("함께 끝낸 첫 프로젝트", { exact: true })).toHaveCount(0);
   await organizer.getByRole("button", { name: "정답 공개", exact: true }).click();
   await organizer.getByRole("dialog").getByRole("button", { name: "확인", exact: true }).click();
   await expect(page.getByRole("heading", { name: "가상직원 하나" })).toBeVisible({ timeout: 10000 });
+  await page.locator(".book-surface").screenshot({ path: "artifacts/screens/live-sequence/quiz-answer.png" });
+  const lastClue = page.locator("article.hint").filter({ hasText: "올해, 오래 기억하고 싶은 순간은?" });
+  await expect(lastClue.getByText("함께 끝낸 첫 프로젝트", { exact: true })).toBeVisible();
   expect((await command("phase", { phase: "TASTES" })).error).toBeNull();
   const previousTastes = new Set((await dashboard()).tastes.map((t) => t.id));
   await call(
@@ -130,15 +165,61 @@ test("guest saves a story, then sees organizer reveals live through the ending",
   await expect(page.getByRole("heading", { name: "우리의 저녁 취향은?" })).toBeVisible({ timeout: 10000 });
   await command("taste_reveal");
   await expect(page.getByText("고기", { exact: true })).toBeVisible({ timeout: 10000 });
+  await page
+    .locator(".book-surface")
+    .screenshot({ path: "artifacts/screens/live-sequence/taste-results.png" });
   const beforeAwards = await dashboard();
   await call(
     admin,
     { action: "settings", payload: { ...beforeAwards.settings, nomination_open: false } },
     okSchema,
   );
-  await command("phase", { phase: "AWARDS" });
+  expect((await command("phase", { phase: "AWARDS" })).error).toBeNull();
   await expect(page.getByRole("heading", { name: "가상직원 둘" })).toBeVisible({ timeout: 10000 });
-  await command("phase", { phase: "END" });
-  await expect(page.getByRole("heading", { name: "다음 한 걸음도, 함께." })).toBeVisible({ timeout: 10000 });
+  await organizer.getByRole("button", { name: "새로고침", exact: true }).click();
+  const endingButton = organizer.getByRole("button", { name: "다음 순서 · 다음 한 걸음" });
+  await expect(endingButton).toBeVisible();
+
+  // Both reads start during the awards, but arrive after Realtime and the organizer's command refresh.
+  const [releaseAdmin, releaseGuest] = await Promise.all([
+    holdAwardsRead(organizer, "dashboard"),
+    holdAwardsRead(page, "bootstrap"),
+  ]);
+  const ending = "다음 한 걸음도, 함께.";
+  try {
+    await endingButton.click();
+    await organizer.getByRole("dialog").getByRole("button", { name: "확인", exact: true }).click();
+    await expect(organizer.getByRole("heading", { name: ending })).toBeVisible();
+    await expect(page.getByRole("heading", { name: ending })).toBeVisible({ timeout: 10000 });
+  } finally {
+    await Promise.all([releaseAdmin(), releaseGuest()]);
+  }
+  await expect(endingButton).toHaveCount(0);
+  await expect(organizer.getByRole("heading", { name: ending })).toBeVisible();
+  await expect(page.getByRole("heading", { name: ending })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "가상직원 둘" })).toHaveCount(0);
+  await organizer
+    .locator(".progress-preview")
+    .screenshot({ path: "artifacts/screens/live-sequence/ending-admin.png" });
+  await page
+    .locator(".book-surface")
+    .screenshot({ path: "artifacts/screens/live-sequence/ending-guest.png" });
+  await page.reload();
+  await expect(page.getByRole("heading", { name: ending })).toBeVisible();
+
+  await organizer.getByRole("button", { name: "행사 종료 및 자유 관람 시작" }).click();
+  const finish = organizer.getByRole("dialog");
+  await expect(finish.getByRole("button", { name: "확인", exact: true })).toBeDisabled();
+  await finish.getByRole("checkbox").check();
+  await finish.getByRole("button", { name: "확인", exact: true }).click();
+  await expect(page).toHaveURL(/#\/afterparty$/, { timeout: 10000 });
+  await page.reload();
+  await expect(page.getByRole("navigation", { name: "자유 관람 콘텐츠" })).toBeVisible();
+  await page.screenshot({ path: "artifacts/screens/live-sequence/afterparty-guest.png" });
+  await expect(organizer.getByText(/자유 관람 · REV/)).toBeVisible();
+  await organizer.getByRole("button", { name: "처음부터 다시 진행" }).click();
+  await organizer.getByRole("dialog").getByRole("button", { name: "확인", exact: true }).click();
+  await expect(page).toHaveURL(/#\/event$/, { timeout: 10000 });
+  await expect(page.getByText("설문 저장 완료 · 동료 추천 저장 완료")).toBeVisible();
   await organizer.close();
 });

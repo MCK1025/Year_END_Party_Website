@@ -60,6 +60,9 @@ async function completedAdmin(page: Page, rejectRestart = false) {
   const payload = Buffer.from(
     JSON.stringify({ sub: adminId, role: "authenticated", exp: Math.floor(Date.now() / 1000) + 3600 }),
   ).toString("base64url");
+  await page.route("**/rest/v1/guest_music_policy?*", (route) =>
+    route.fulfill({ json: { muted: false, revision: 0 } }),
+  );
   await page.route("**/auth/v1/**", (route) =>
     route.fulfill({
       json: route.request().url().includes("/token")
@@ -112,7 +115,7 @@ for (const width of [390, 768, 1280]) {
     await expect(dialog).toContainText(/설문|답변/);
     await expect(dialog).toContainText(/추천/);
     await expect(dialog).toContainText(/유지|보존/);
-    await expect(dialog).toContainText(/마감|잠금|수정/);
+    await expect(dialog).toContainText("응답 허용 설정도 유지합니다.");
     await page.evaluate(() => document.fonts.ready);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: `artifacts/screens/afterparty-restart/confirm-${width}.png` });
@@ -129,7 +132,9 @@ for (const width of [390, 768, 1280]) {
     expect(data.settings.started_at).toBe("2026-11-18T09:00:00Z");
     const next = page.getByRole("button", { name: "다음 순서 · 1년의 장면들", exact: true });
     await expect(next).toBeEnabled();
-    await expect(page.getByText(/직원의 설문·추천·이야기 트리 작성과 수정은 마감/)).toBeVisible();
+    await expect(page.getByText(/응답 수정 기간과 허용 여부는 설정·내보내기에서 확인/)).toBeVisible();
+    expect(data.settings.survey_open).toBe(false);
+    expect(data.settings.nomination_open).toBe(false);
     await next.focus();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await expect(page.locator(".skip-link")).toHaveCSS("top", "-100px");

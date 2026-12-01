@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { type Dashboard, dashboardSchema } from "../../supabase/functions/_shared/contracts";
 import { Button, Note } from "../components/ui";
@@ -66,12 +66,19 @@ export function Admin() {
   const [data, setData] = useState<Dashboard | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const reads = useRef({ issued: 0, applied: 0 });
   const [params, setParams] = useSearchParams();
   const requestedTab = params.get("tab");
   const tab = requestedTab === "tree" ? "공개 트리" : (tabs.find((t) => t === requestedTab) ?? "실시간 진행");
   const refresh = useCallback(async () => {
-    const next = await api({ action: "dashboard", payload: {} }, dashboardSchema);
-    setData(next);
+    const request = ++reads.current.issued;
+    const next = await api({ action: "dashboard", payload: {} }, dashboardSchema).catch((error: unknown) => {
+      if (request < reads.current.applied) return null;
+      throw error;
+    });
+    if (!next || request < reads.current.applied) return;
+    reads.current.applied = request;
+    setData((current) => (current && current.state.revision > next.state.revision ? current : next));
     setError("");
   }, []);
   useEffect(() => {
@@ -89,6 +96,7 @@ export function Admin() {
       });
     return () => {
       live = false;
+      reads.current.applied = ++reads.current.issued;
     };
   }, [refresh]);
   useEffect(() => {
@@ -133,6 +141,7 @@ export function Admin() {
             <Button
               variant="secondary"
               onClick={() => {
+                reads.current.applied = ++reads.current.issued;
                 void supabase.auth.signOut();
                 setData(null);
               }}
