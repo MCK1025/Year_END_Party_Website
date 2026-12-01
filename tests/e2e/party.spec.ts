@@ -147,7 +147,6 @@ test("guest saves a story, then sees organizer reveals live through the ending",
   await page.locator(".book-surface").screenshot({ path: "artifacts/screens/live-sequence/quiz-answer.png" });
   const lastClue = page.locator("article.hint").filter({ hasText: "올해, 오래 기억하고 싶은 순간은?" });
   await expect(lastClue.getByText("함께 끝낸 첫 프로젝트", { exact: true })).toBeVisible();
-  expect((await command("phase", { phase: "TASTES" })).error).toBeNull();
   const previousTastes = new Set((await dashboard()).tastes.map((t) => t.id));
   await call(
     admin,
@@ -161,20 +160,25 @@ test("guest saves a story, then sees organizer reveals live through the ending",
     (t) => !previousTastes.has(t.id) && t.approved && t.prompt === "우리의 저녁 취향은?",
   );
   if (!question) throw Error("Approved test question was not created");
-  expect((await command("taste_question", { taste_id: question.id })).error).toBeNull();
+  await Promise.all([
+    organizer.waitForResponse(
+      (r) => r.url().endsWith("/functions/v1/portal") && r.request().postDataJSON()?.action === "dashboard",
+    ),
+    organizer.getByRole("button", { name: "새로고침", exact: true }).click(),
+  ]);
+  await organizer.getByRole("button", { name: "다음 순서 · 우리의 취향" }).click();
+  await organizer.getByRole("dialog").getByRole("button", { name: "확인", exact: true }).click();
+  await organizer.getByLabel("공개할 취향").selectOption(question.id);
+  await organizer.getByRole("button", { name: "질문 먼저 공개" }).click();
   await expect(page.getByRole("heading", { name: "우리의 저녁 취향은?" })).toBeVisible({ timeout: 10000 });
-  await command("taste_reveal");
+  await organizer.getByRole("button", { name: "결과 공개", exact: true }).click();
+  await organizer.getByRole("dialog").getByRole("button", { name: "확인", exact: true }).click();
   await expect(page.getByText("고기", { exact: true })).toBeVisible({ timeout: 10000 });
   await page
     .locator(".book-surface")
     .screenshot({ path: "artifacts/screens/live-sequence/taste-results.png" });
-  const beforeAwards = await dashboard();
-  await call(
-    admin,
-    { action: "settings", payload: { ...beforeAwards.settings, nomination_open: false } },
-    okSchema,
-  );
-  expect((await command("phase", { phase: "AWARDS" })).error).toBeNull();
+  await organizer.getByRole("button", { name: "다음 순서 · 고마운 동료" }).click();
+  await organizer.getByRole("dialog").getByRole("button", { name: "확인", exact: true }).click();
   await expect(page.getByRole("heading", { name: "가상직원 둘" })).toBeVisible({ timeout: 10000 });
   await organizer.getByRole("button", { name: "새로고침", exact: true }).click();
   const endingButton = organizer.getByRole("button", { name: "다음 순서 · 다음 한 걸음" });
