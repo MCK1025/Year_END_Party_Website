@@ -14,9 +14,9 @@ import { Nominate } from "./pages/Nominate";
 import { Participant } from "./pages/Participant";
 import { Survey } from "./pages/Survey";
 import { TasteCards } from "./pages/TasteCards";
+import { Tree } from "./pages/Tree";
 
 const Admin = lazy(() => import("./admin/Admin").then((m) => ({ default: m.Admin })));
-const Tree = lazy(() => import("./pages/Tree").then((m) => ({ default: m.Tree })));
 export function App() {
   return (
     <HashRouter>

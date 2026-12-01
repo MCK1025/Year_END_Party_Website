@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { forestTreeSchema } from "../../../supabase/functions/_shared/forest";
 import { api, message } from "../../lib/api";
 import { Button, Note } from "../ui";
@@ -16,7 +16,7 @@ export function TreeCollection({ revision }: { readonly revision: number }) {
   const generation = useRef(0);
   const before = cursors.at(-1);
   const data = loaded && loaded.revision === revision && loaded.before === before ? loaded : null;
-  useEffect(() => {
+  const load = useCallback(() => {
     const request = ++generation.current;
     setError("");
     async function loadTree() {
@@ -39,48 +39,68 @@ export function TreeCollection({ revision }: { readonly revision: number }) {
         if (result && generation.current === request) setLoaded({ ...result, revision, before });
       })
       .catch((e: unknown) => {
-        if (generation.current === request) setError(message(e));
+        if (generation.current === request) {
+          setLoaded(null);
+          setError(message(e));
+        }
       });
+  }, [before, revision]);
+  useEffect(() => {
+    load();
     return () => {
       generation.current++;
     };
-  }, [before, revision]);
+  }, [load]);
+  useEffect(() => {
+    if (data) return;
+    window.addEventListener("online", load);
+    return () => window.removeEventListener("online", load);
+  }, [data, load]);
   return (
     <div className="stack">
-      <MessageTree notes={data?.notes ?? []} total={data?.total ?? null} page={cursors.length - 1} />
-      {error ? (
-        <Note error>{error}</Note>
-      ) : (
-        data && (
-          <>
-            {data.notes.length === 0 && cursors.length > 1 && (
-              <Note>이 가지의 글이 삭제되었습니다. 이전 가지로 돌아가주세요.</Note>
+      {error && (
+        <div className="stack">
+          <Note error>{error}</Note>
+          <Button variant="secondary" onClick={load}>
+            이야기 다시 불러오기
+          </Button>
+        </div>
+      )}
+      <MessageTree
+        notes={data?.notes ?? []}
+        total={data?.total ?? null}
+        page={cursors.length - 1}
+        failed={!!error}
+      />
+      {data && (
+        <>
+          {data.notes.length === 0 && cursors.length > 1 && (
+            <Note>이 가지의 글이 삭제되었습니다. 이전 가지로 돌아가주세요.</Note>
+          )}
+          <div className="actions tree-pagination">
+            {cursors.length > 1 && (
+              <Button
+                variant="secondary"
+                onClick={() => setPagination({ revision, cursors: cursors.slice(0, -1) })}
+              >
+                이전 이야기들
+              </Button>
             )}
-            <div className="actions tree-pagination">
-              {cursors.length > 1 && (
-                <Button
-                  variant="secondary"
-                  onClick={() => setPagination({ revision, cursors: cursors.slice(0, -1) })}
-                >
-                  이전 이야기들
-                </Button>
-              )}
-              {cursors.length * storiesPerTree < data.total && data.notes.length > 0 && (
-                <Button
-                  variant="secondary"
-                  onClick={() => setPagination({ revision, cursors: [...cursors, data.notes.at(-1)?.id] })}
-                >
-                  다음 이야기들
-                </Button>
-              )}
-              {data.total > storiesPerTree && (
-                <p className="small">
-                  {cursors.length} / {Math.ceil(data.total / storiesPerTree)}번째 가지
-                </p>
-              )}
-            </div>
-          </>
-        )
+            {cursors.length * storiesPerTree < data.total && data.notes.length > 0 && (
+              <Button
+                variant="secondary"
+                onClick={() => setPagination({ revision, cursors: [...cursors, data.notes.at(-1)?.id] })}
+              >
+                다음 이야기들
+              </Button>
+            )}
+            {data.total > storiesPerTree && (
+              <p className="small">
+                {cursors.length} / {Math.ceil(data.total / storiesPerTree)}번째 가지
+              </p>
+            )}
+          </div>
+        </>
       )}
     </div>
   );

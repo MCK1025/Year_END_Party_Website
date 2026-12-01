@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 export async function publicTreeFixture(
   page: Page,
   total: number,
-  updates: { revision: number; open?: boolean } = { revision: 2 },
+  updates: { revision: number; open?: boolean; phase?: "WAITING" | "COMPLETED" } = { revision: 2 },
 ) {
   const self = {
     id: "11111111-1111-4111-8111-111111111111",
@@ -31,7 +31,7 @@ export async function publicTreeFixture(
           },
           server_time: "2026-11-15T09:00:00Z",
           state: {
-            phase: "WAITING",
+            phase: updates.phase ?? "WAITING",
             revision: updates.revision,
             paused: false,
             tree_open: updates.open ?? true,
@@ -39,6 +39,7 @@ export async function publicTreeFixture(
           },
         },
       });
+    if (action === "recaps") return route.fulfill({ json: [] });
     if (action === "forest_tree") {
       const start = Math.min(total, (payload.before ?? total + 1) - 1);
       return route.fulfill({

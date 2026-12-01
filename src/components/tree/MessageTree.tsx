@@ -8,10 +8,12 @@ export function MessageTree({
   notes,
   total,
   page = 0,
+  failed,
 }: {
   readonly notes: readonly ForestPost[];
   readonly total: number | null;
   readonly page?: number;
+  readonly failed: boolean;
 }) {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const selected = notes.find((note) => note.id === selectedId);
@@ -26,7 +28,9 @@ export function MessageTree({
       <section className="message-tree" aria-label="마음이 달린 크리스마스 트리">
         <div className="tree-caption">
           <span className="overline">OUR WISHING TREE</span>
-          <span>{total === null ? "가지마다 마음을 걸고 있습니다." : `${total}개의 이야기`}</span>
+          {!failed && (
+            <span>{total === null ? "가지마다 마음을 걸고 있습니다." : `${total}개의 이야기`}</span>
+          )}
         </div>
         <div className={notes.length > 12 ? "tree-stage tree-stage-full" : "tree-stage"}>
           <TreeScene paused={paused} onStatic={setStaticScene} />
