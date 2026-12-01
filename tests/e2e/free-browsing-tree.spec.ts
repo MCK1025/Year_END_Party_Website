@@ -40,10 +40,12 @@ for (const recovery of ["button", "reconnect"] as const) {
     await expect(page.getByText("이야기 연결 일시 중단")).toBeVisible();
     await expect(page.locator(".tree-ornament")).toHaveCount(0);
     await expect(page.getByText(/양말이나 선물을 눌러/)).toHaveCount(0);
-    if (recovery === "button")
-      await page
-        .locator(".message-tree")
-        .screenshot({ path: "artifacts/screens/free-tree-recovery/failed-branch.png" });
+    if (recovery === "button") {
+      await page.locator(".message-tree").screenshot({
+        path: "artifacts/screens/free-tree-recovery/failed-branch.png",
+        animations: "disabled",
+      });
+    }
     failing = false;
     if (recovery === "button") await page.getByRole("button", { name: "이야기 다시 불러오기" }).click();
     else await page.evaluate(() => window.dispatchEvent(new Event("online")));
