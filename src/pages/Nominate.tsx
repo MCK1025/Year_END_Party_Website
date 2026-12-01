@@ -63,7 +63,7 @@ export function Nominate() {
                   forgetSelected();
                   forgetReason();
                   setEditing(false);
-                  if (!submitted) navigate("/event");
+                  if (!submitted) navigate("/forest");
                 },
                 submitted ? "추천을 수정했습니다." : "추천을 저장했습니다.",
               );
@@ -95,7 +95,7 @@ export function Nominate() {
             </p>
             {task.notice && <Note error={task.failed}>{task.notice}</Note>}
             <Button type="submit" busy={task.busy} disabled={!selected || !open || reasonLength < 10}>
-              {submitted ? "추천 수정 저장" : "마음을 전하고 행사장으로"}
+              {submitted ? "추천 수정 저장" : "마음을 전하고 이야기 트리로"}
             </Button>
             {submitted && (
               <Button variant="secondary" disabled={task.busy} onClick={() => setEditing(false)}>

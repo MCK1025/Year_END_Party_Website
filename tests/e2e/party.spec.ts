@@ -42,7 +42,10 @@ test("guest saves a story, then sees organizer reveals live through the ending",
   if (!colleague || !self) throw new Error("Missing local fixtures");
   await page.getByLabel("추천할 동료").selectOption(colleague.id);
   await page.getByLabel("고마운 이유 (10자 이상)").fill("늘 먼저 손을 내밀어 준 동료");
-  await page.getByRole("button", { name: "마음을 전하고 행사장으로" }).click();
+  await page.getByRole("button", { name: "마음을 전하고 이야기 트리로" }).click();
+  await expect(page.getByRole("heading", { name: "혜성식품 이야기 트리" })).toBeVisible();
+  await page.getByRole("link", { name: "다음 장 →" }).click();
+  await expect(page).toHaveURL(/#\/event$/);
   await expect(page.getByText("당신의 이야기가 잘 도착했습니다.")).toBeVisible();
   await page.reload();
   await expect(page.getByText("설문 저장 완료 · 동료 추천 저장 완료")).toBeVisible();

@@ -68,10 +68,10 @@ test("owner deletion, ten-character recommendation, reviewed WebGL tree, note zo
   if (!nominee) throw new Error("Missing local employee");
   await page.getByLabel("추천할 동료").selectOption(nominee.id);
   await page.getByLabel("고마운 이유 (10자 이상)").fill("123456789");
-  await expect(page.getByRole("button", { name: "마음을 전하고 행사장으로" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "마음을 전하고 이야기 트리로" })).toBeDisabled();
   await capture(page, "reason-short");
   await page.getByLabel("고마운 이유 (10자 이상)").fill("1234567890");
-  await expect(page.getByRole("button", { name: "마음을 전하고 행사장으로" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "마음을 전하고 이야기 트리로" })).toBeEnabled();
   await capture(page, "reason-valid");
   await page.getByRole("link", { name: "이야기 트리", exact: true }).click();
   await expect(page.getByText("가상 내가 보낸 삭제할 글", { exact: true })).toBeVisible();
