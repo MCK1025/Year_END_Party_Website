@@ -30,11 +30,13 @@ export function EventView({
               Who is behind the story? {p.round_index ? `· ${String(p.round_index).padStart(2, "0")}` : ""}
             </p>
             <h1>아는 사람. 몰랐던 이야기.</h1>
-            <p className="muted">
-              옆 동료와 이야기하며 맞혀보세요.
-              <br />
-              정답은 잠시 뒤 함께 확인합니다.
-            </p>
+            {!p.person && (
+              <p className="muted">
+                옆 동료와 이야기하며 맞혀보세요.
+                <br />
+                정답은 잠시 뒤 함께 확인합니다.
+              </p>
+            )}
           </header>
           {!p.round_id && (
             <Panel>
@@ -46,13 +48,6 @@ export function EventView({
               <p className="empty">첫 번째 힌트가 곧 도착합니다.</p>
             </Panel>
           )}
-          {p.hints?.map((hint, i) => (
-            <article className="hint" key={hint}>
-              <span className="overline">CLUE {String(i + 1).padStart(2, "0")}</span>
-              {p.hint_questions?.[i] && <h3>{p.hint_questions[i]}</h3>}
-              <p>{hint}</p>
-            </article>
-          ))}
           {p.person && (
             <Panel dark>
               <p className="overline">이 이야기의 주인공은</p>
@@ -65,6 +60,16 @@ export function EventView({
               </p>
             </Panel>
           )}
+          {p.hints?.map((hint, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: A clue's number is fixed within its round; repeated answers are valid.
+            <article className="hint" key={`${p.round_id}-${i}`}>
+              <span className="overline">
+                {p.person ? "Q" : "CLUE"} {String(i + 1).padStart(2, "0")}
+              </span>
+              {p.hint_questions?.[i] && <h3>{p.hint_questions[i]}</h3>}
+              <p>{hint}</p>
+            </article>
+          ))}
         </div>
       );
     case "TASTES":
