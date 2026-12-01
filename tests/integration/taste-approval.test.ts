@@ -40,7 +40,11 @@ test("a changed taste source must be aggregated and reviewed before its exact re
         return stateSchema.parse(row?.state).payload;
       };
 
+      await expect(tx.savepoint(() => save(priorId, "food", "새 질문", null, true))).rejects.toThrow(/검수/);
       await save(priorId, "food", "먼저 공개할 음식 질문", rows, true);
+      await expect(tx.savepoint(() => save(priorId, "food", "같은 질문", null, true))).rejects.toThrow(
+        /검수/,
+      );
       await save(id, "food", "기존 음식 질문", rows, true);
       await expect(tx.savepoint(() => save(id, source, "새 취미 질문", rows, true))).rejects.toThrow(
         /다시 집계/,

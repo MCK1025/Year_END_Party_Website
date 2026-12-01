@@ -152,14 +152,21 @@ test("guest saves a story, then sees organizer reveals live through the ending",
     admin,
     {
       action: "taste",
-      payload: { question_id: "food", prompt: "우리의 저녁 취향은?", results: null, approved: true },
+      payload: { question_id: "food", prompt: "우리의 저녁 취향은?", results: null, approved: false },
     },
     okSchema,
   );
   const question = (await dashboard()).tastes.find(
-    (t) => !previousTastes.has(t.id) && t.approved && t.prompt === "우리의 저녁 취향은?",
+    (t) => !previousTastes.has(t.id) && !t.approved && t.prompt === "우리의 저녁 취향은?",
   );
-  if (!question) throw Error("Approved test question was not created");
+  if (!question) throw Error("Test question was not aggregated");
+  const reviewed = question.results.filter((row) => row.label === "고기");
+  expect(reviewed).toHaveLength(1);
+  await call(
+    admin,
+    { action: "taste", payload: { ...question, results: reviewed, approved: true } },
+    okSchema,
+  );
   await Promise.all([
     organizer.waitForResponse(
       (r) => r.url().endsWith("/functions/v1/portal") && r.request().postDataJSON()?.action === "dashboard",

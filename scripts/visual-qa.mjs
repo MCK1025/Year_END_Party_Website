@@ -104,15 +104,20 @@ try {
   await command("reveal");
   await page.getByRole("heading", { name: person.name }).waitFor();
   await capture(page, "09-revealed");
+  const tasteId = crypto.randomUUID();
   await call("taste", {
+    id: tasteId,
     question_id: "food",
     prompt: "우리 회사의 저녁, 가장 많은 선택은?",
     results: null,
-    approved: true,
+    approved: false,
   });
   data = await call("dashboard");
+  const taste = data.tastes.find((item) => item.id === tasteId);
+  if (!taste) throw new Error("Local taste aggregate missing");
+  await call("taste", { ...taste, approved: true });
   await command("phase", { phase: "TASTES" });
-  await command("taste_question", { taste_id: data.tastes.at(-1).id });
+  await command("taste_question", { taste_id: tasteId });
   await page.getByRole("heading", { name: "우리 회사의 저녁, 가장 많은 선택은?" }).waitFor();
   await capture(page, "10-taste-question");
   await command("taste_reveal");
