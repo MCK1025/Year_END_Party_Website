@@ -77,8 +77,12 @@ export function MessageTree({
         </div>
         <div className="tree-instruction">
           <p>
-            양말이나 선물을 눌러 이야기를 열어보세요.
-            <br />
+            {notes.length > 0 && (
+              <>
+                양말이나 선물을 눌러 이야기를 열어보세요.
+                <br />
+              </>
+            )}
             작은 마음 하나가, 조금 더 가까이.
           </p>
           <Button
