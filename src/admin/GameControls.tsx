@@ -23,7 +23,7 @@ export function GameControls({
 }) {
   const { data } = useAdmin();
   const [person, setPerson] = useState("");
-  const [taste, setTaste] = useState("");
+  const [taste, setTaste] = useState<string | null>(null);
   switch (state.phase) {
     case "WHO_AM_I":
       return (
@@ -81,35 +81,46 @@ export function GameControls({
           </div>
         </>
       );
-    case "TASTES":
+    case "TASTES": {
+      const approved = data.tastes.filter((t) => t.approved);
+      const selected = approved.find((t) => t.id === (taste ?? state.payload.taste_id));
       return (
         <>
-          <Select label="공개할 취향" value={taste} onChange={setTaste}>
+          <Select label="공개할 취향" value={selected?.id ?? ""} onChange={setTaste}>
             <option value="">승인된 통계를 선택해주세요</option>
-            {data.tastes
-              .filter((t) => t.approved)
-              .map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.prompt}
-                </option>
-              ))}
+            {approved.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.prompt}
+              </option>
+            ))}
           </Select>
           <Button
-            disabled={!taste || busy || state.paused}
-            onClick={() => run({ command: "taste_question", taste_id: taste })}
+            disabled={!selected || busy || state.paused}
+            onClick={() => selected && run({ command: "taste_question", taste_id: selected.id })}
           >
             질문 먼저 공개
           </Button>
           <Button
-            disabled={!state.payload.taste_id || busy || state.paused}
+            disabled={
+              !selected ||
+              selected.id !== state.payload.taste_id ||
+              !!state.payload.results ||
+              busy ||
+              state.paused
+            }
             onClick={() =>
-              confirm({ label: "취향 통계를 공개할까요?", command: { command: "taste_reveal" } })
+              selected &&
+              confirm({
+                label: `“${selected.prompt}” 결과를 공개할까요?`,
+                command: { command: "taste_reveal", taste_id: selected.id },
+              })
             }
           >
             결과 공개
           </Button>
         </>
       );
+    }
     case "PRE_SURVEY":
     case "WAITING":
     case "RECAP":
