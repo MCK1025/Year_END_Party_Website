@@ -8,6 +8,7 @@ import { api } from "../lib/api";
 import { useTask } from "../lib/useTask";
 import { useAdmin } from "./context";
 import { type CommandInput, GameControls, type PendingCommand } from "./GameControls";
+import { GuestMusicPanel } from "./GuestMusicPanel";
 import { RestartEvent } from "./RestartEvent";
 
 const next: Partial<Record<Phase, Phase>> = {
@@ -72,6 +73,7 @@ export function ProgressPanel({ rehearsal = false }: { readonly rehearsal?: bool
           ))}
         </div>
       )}
+      {!rehearsal && <GuestMusicPanel />}
       <div className="grid-two">
         <Panel title={rehearsal ? "한 사람 리허설" : "지금, 우리의 순서"}>
           <p className="overline">

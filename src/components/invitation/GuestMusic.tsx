@@ -3,11 +3,13 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useR
 import { useLocation } from "react-router-dom";
 import track from "../../assets/audio/year-end-night.mp3";
 import { hasEnteredInvitation } from "../../lib/invitation";
+import { useMusicPolicy } from "../../lib/useMusicPolicy";
 
 const muteKey = "hyeseong:2026:music-muted";
 type PlaybackIssue = "blocked" | "error";
 const Music = createContext<{
   muted: boolean;
+  lockLabel: string | null;
   issue: PlaybackIssue | null;
   toggle: () => void;
   start: () => void;
@@ -35,7 +37,16 @@ export function GuestMusic({ children }: { children: ReactNode }) {
 
 function MusicSession({ children }: { children: ReactNode }) {
   const audio = useRef<HTMLAudioElement>(null);
-  const [muted, setMuted] = useState(savedMute);
+  const [personalMute, setPersonalMute] = useState(savedMute);
+  const { policy, unavailable } = useMusicPolicy();
+  const lockLabel = !policy
+    ? unavailable
+      ? "음악 설정 연결 중"
+      : "음악 설정 확인 중"
+    : policy.muted
+      ? "진행자 음소거"
+      : null;
+  const muted = personalMute || lockLabel !== null;
   const attempt = useRef(0);
   const [issue, setIssue] = useState<PlaybackIssue | null>(null);
   const { pathname } = useLocation();
@@ -56,7 +67,15 @@ function MusicSession({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const player = audio.current;
-    if (requested.current) start();
+    if (muted) {
+      attempt.current++;
+      player?.pause();
+      setIssue(null);
+    } else if (requested.current) start();
+  }, [muted, start]);
+
+  useEffect(() => {
+    const player = audio.current;
     const retry = (event: MouseEvent) => {
       if (!requested.current || !event.isTrusted || player?.error) return;
       if (event.target instanceof Element && event.target.closest(".music-tools")) return;
@@ -72,10 +91,10 @@ function MusicSession({ children }: { children: ReactNode }) {
 
   function toggle() {
     const player = audio.current;
-    if (!player) return;
-    const off = !player.muted;
+    if (!player || lockLabel !== null) return;
+    const off = !personalMute;
     player.muted = off;
-    setMuted(off);
+    setPersonalMute(off);
     setIssue(null);
     try {
       localStorage.setItem(muteKey, off ? "1" : "0");
@@ -88,7 +107,7 @@ function MusicSession({ children }: { children: ReactNode }) {
     } else start();
   }
   return (
-    <Music.Provider value={{ start, toggle, muted, issue }}>
+    <Music.Provider value={{ start, toggle, muted, issue, lockLabel }}>
       <audio
         ref={audio}
         src={track}
@@ -115,12 +134,13 @@ export function MusicControl() {
         type="button"
         className="music-control"
         onClick={music.toggle}
+        disabled={music.lockLabel !== null}
         aria-label="배경음악"
         aria-pressed={!music.muted}
-        title={music.muted ? "음악 켜기" : "음소거하기"}
+        title={music.lockLabel ?? (music.muted ? "음악 켜기" : "음소거하기")}
       >
         <Icon size={18} aria-hidden="true" />
-        {music.muted ? "음악 꺼짐" : "음악 켜짐"}
+        {music.lockLabel ?? (music.muted ? "음악 꺼짐" : "음악 켜짐")}
       </button>
       {!music.muted && music.issue && (
         <button type="button" className="music-retry" onClick={music.start}>

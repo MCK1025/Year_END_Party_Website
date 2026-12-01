@@ -9,6 +9,7 @@ import {
   uuid,
 } from "./contracts.ts";
 import { forestKindSchema } from "./forest.ts";
+import { musicPolicySchema } from "./music.ts";
 import { albumSchema } from "./recap.ts";
 
 const short = z.string().trim().min(1).max(100);
@@ -111,6 +112,7 @@ export const requestSchema = z.discriminatedUnion("action", [
   }),
   z.object({ action: z.literal("employee"), payload: personSchema }),
   z.object({ action: z.literal("forest_policy"), payload: z.object({ multiple: z.boolean() }).strict() }),
+  z.object({ action: z.literal("guest_music"), payload: musicPolicySchema.strict() }),
   z.object({
     action: z.literal("settings"),
     payload: z.object({
