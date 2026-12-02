@@ -69,7 +69,7 @@ test("a route alias and a competing single-story save cannot bypass or permanent
 }) => {
   const savedEntries = { ...complete, tree: false };
   await fixture(page, undefined, { savedEntries, phase: "WAITING" });
-  await page.goto("/#/FoReSt/");
+  await page.goto("/#/%46oReSt/");
   const body = page.getByLabel("혜성식품에게 전하고 싶은 말");
   await body.fill("이 기기에 남은 초안");
   const pager = page.locator(".book-pager a");

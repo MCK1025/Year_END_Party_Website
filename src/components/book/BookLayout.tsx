@@ -1,5 +1,5 @@
 import { type MouseEvent, type ReactNode, useLayoutEffect, useRef } from "react";
-import { Link, NavLink, useLocation, useNavigationType } from "react-router-dom";
+import { Link, NavLink, useLocation, useMatch, useNavigationType } from "react-router-dom";
 import type { EventState } from "../../../supabase/functions/_shared/contracts";
 import { motionMedia, motionPolicy, safeRoute } from "../../lib/motion";
 import { traceMotion } from "../../lib/motionDebug";
@@ -39,7 +39,8 @@ export function BookLayout({
   readonly submissionsSaved: boolean;
 }) {
   const { pathname: routePath, state, key } = useLocation();
-  const pathname = routePath.replace(/\/+$/, "").toLowerCase();
+  const chapter = useMatch("/:chapter")?.params.chapter;
+  const pathname = chapter ? `/${chapter.toLowerCase()}` : routePath;
   const unsaved = useHasUnsavedInput();
   const entryPage = pathname === "/survey" || pathname === "/nominate" || pathname === "/forest";
   const showPagerLinks = !entryPage || (submissionsSaved && !unsaved);
@@ -175,7 +176,7 @@ export function BookLayout({
   }
   const where = { bookFrom: pathname };
   const prev = pages[index - 1],
-    next = pages[index + 1];
+    next = index >= 0 ? pages[index + 1] : undefined;
   return (
     <BeforeBookMove.Provider value={prepare}>
       <main
