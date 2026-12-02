@@ -39,7 +39,7 @@ test("site still disables only the turn and excludes typed content from the repo
   await fixture(page);
   await page.goto("/?motionDebug=1#/survey");
   await page.locator("textarea").fill("sensitive-draft-998");
-  await page.getByRole("link", { name: /다음 장/ }).click();
+  await page.getByRole("link", { name: "고마운 동료", exact: true }).click();
   const data = await report(page);
   expect(data).toContain("USER_PAGE_EFFECTS_DISABLED");
   expect(data).not.toContain("sensitive-draft-998");
@@ -63,7 +63,7 @@ for (const mode of ["no-waapi", "throw", "hidden", "zero"]) {
         document.head.append(style);
       }
     }, mode);
-    await page.getByRole("link", { name: /다음 장/ }).click();
+    await page.getByRole("link", { name: "고마운 동료", exact: true }).click();
     await expect(page.getByLabel("추천할 동료")).toBeVisible();
     const data = await report(page);
     expect(data).toContain(
@@ -158,7 +158,7 @@ test("revision alone preserves the active turn, real pause and orientation settl
   const updates = { revision: 1, paused: false };
   await fixture(page, updates);
   await page.goto("/?motionDebug=1#/survey");
-  await page.getByRole("link", { name: /다음 장/ }).click();
+  await page.getByRole("link", { name: "고마운 동료", exact: true }).click();
   updates.revision++;
   await Promise.all([
     page.waitForResponse((r) => r.url().includes("/functions/v1/portal")),
@@ -169,7 +169,7 @@ test("revision alone preserves the active turn, real pause and orientation settl
   updates.paused = true;
   await page.evaluate(() => dispatchEvent(new Event("online")));
   await expect(page.locator(".curl-stage")).toHaveCount(0);
-  await page.getByRole("link", { name: /이전 장/ }).click();
+  await page.getByRole("link", { name: "나의 이야기", exact: true }).click();
   await expect(page.locator(".curl-stage")).toHaveAttribute("data-turn", "backward");
   await page.setViewportSize({ width: 840, height: 390 });
   await expect(page.locator(".curl-stage")).toHaveCount(0);

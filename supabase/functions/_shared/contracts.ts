@@ -126,6 +126,7 @@ export const bootstrapSchema = z.object({
   directory: z.array(personSchema),
   survey: surveySchema.nullable(),
   nomination: nominationSchema.nullable(),
+  has_forest_post: z.boolean().default(false),
   settings: settingsSchema,
   state: stateSchema,
   server_time: z.string(),

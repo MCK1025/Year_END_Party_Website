@@ -1,5 +1,5 @@
 import { okSchema } from "../../supabase/functions/_shared/contracts";
-import { useBookDraft } from "../components/book/drafts";
+import { DiscardUnavailableDrafts, useBookDraft } from "../components/book/drafts";
 import { useSavedNavigation } from "../components/book/useSavedNavigation";
 import { Button, Note, Panel, Select, TextArea } from "../components/ui";
 import { api } from "../lib/api";
@@ -27,6 +27,9 @@ export function Survey() {
         </p>
       </header>
       {!open && <Note>설문이 마감되었습니다. 저장한 이야기는 그대로 남아 있습니다.</Note>}
+      {!open && (
+        <DiscardUnavailableDrafts matches={(key) => key === "answers"} label="저장하지 않은 설문 변경 취소" />
+      )}
       <form
         className="stack survey-entries"
         onSubmit={(event) => {

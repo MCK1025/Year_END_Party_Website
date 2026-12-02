@@ -39,10 +39,13 @@ export function ForestForm({
               if (!post && error instanceof ApiError && error.status === 409) await saved();
               throw error;
             }
-            await saved();
-            setBody("");
-            forgetBody();
-            forgetKind();
+            try {
+              await saved();
+            } finally {
+              // The write was acknowledged even if reloading the list fails.
+              forgetBody();
+              forgetKind();
+            }
           },
           post ? "마음을 수정했습니다." : "이름 없이, 마음이 도착했습니다.",
         );

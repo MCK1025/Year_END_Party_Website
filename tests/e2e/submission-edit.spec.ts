@@ -49,7 +49,7 @@ test("returning submissions, cross-device forest editing and live event lock", a
   const alternate = data.employees.find((e) => e.employee_no === "TEST-003");
   if (!colleague || !alternate) throw new Error("Missing local fixtures");
   await page.getByLabel("추천할 동료").selectOption(colleague.id);
-  await page.getByLabel("고마운 이유 (10자 이상)").fill("가상 감사 원본을 남겨봅니다");
+  await page.getByLabel("고마운 이유 (선택)").fill("가상 감사 원본을 남겨봅니다");
   await page.getByRole("button", { name: "마음을 전하고 이야기 트리로" }).click();
   await expect(page).toHaveURL(/#\/forest$/);
   await expect(page.getByRole("heading", { name: "혜성식품 이야기 트리" })).toBeVisible();
@@ -58,7 +58,7 @@ test("returning submissions, cross-device forest editing and live event lock", a
   await capture(page, "nominate-saved");
   await page.getByRole("button", { name: "추천 수정하기" }).click();
   await page.getByLabel("추천할 동료").selectOption(alternate.id);
-  await page.getByLabel("고마운 이유 (10자 이상)").fill("가상 감사 수정 내용을 남깁니다");
+  await page.getByLabel("고마운 이유 (선택)").fill("가상 감사 수정 내용을 남깁니다");
   await capture(page, "nominate-edit");
   await page.getByRole("button", { name: "추천 수정 저장" }).click();
   await expect(page.getByText("가상 감사 수정 내용을 남깁니다", { exact: true })).toBeVisible();
@@ -67,7 +67,8 @@ test("returning submissions, cross-device forest editing and live event lock", a
   await expect(page.getByRole("heading", { name: "이미 추천하였습니다." })).toBeVisible();
   expect((await dashboard()).nominations).toHaveLength(1);
   // When: the same employee signs in on another device, their anonymous post is editable there.
-  await page.getByRole("link", { name: "다음 장 →" }).click();
+  await expect(page.locator(".book-pager a")).toHaveCount(0);
+  await page.getByRole("link", { name: "이야기 트리", exact: true }).click();
   await expect(page).toHaveURL(/#\/forest$/);
   await capture(page, "forest-empty");
   await page.getByLabel("혜성식품에게 전하고 싶은 말").fill("가상 내 글 원본");

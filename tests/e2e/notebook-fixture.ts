@@ -12,6 +12,7 @@ export async function fixture(
     forestMultiple?: boolean;
     phase?: "PRE_SURVEY" | "WAITING" | "RECAP" | "END" | "COMPLETED";
     logoPath?: string;
+    savedEntries?: { survey: boolean; nomination: boolean; tree: boolean };
   } = {},
 ) {
   let rejectRefresh = false;
@@ -49,8 +50,24 @@ export async function fixture(
                 active: true,
               })),
             ],
-            survey: null,
-            nomination: null,
+            survey: options.savedEntries?.survey
+              ? {
+                  employee_id: id,
+                  answers: { dream: "그림을 그리고 싶었어요." },
+                  consent: false,
+                  excluded: [],
+                  updated_at: "2026-11-14T00:00:00Z",
+                }
+              : null,
+            nomination: options.savedEntries?.nomination
+              ? {
+                  voter_id: id,
+                  nominee_id: "22222222-2222-4222-8222-222222222222",
+                  reason: "함께해서 고마운 한 해였습니다.",
+                  updated_at: "2026-11-14T00:00:00Z",
+                }
+              : null,
+            has_forest_post: options.savedEntries?.tree ?? true,
             server_time: new Date().toISOString(),
             settings: {
               event_start_at: null,
@@ -74,7 +91,9 @@ export async function fixture(
             },
           }
         : action === "forest_mine"
-          ? [{ id: 1, kind: "thanks", body: "올 한 해도 함께해 주셔서 고맙습니다.", day: "2026-11-14" }]
+          ? options.savedEntries?.tree === false
+            ? []
+            : [{ id: 1, kind: "thanks", body: "올 한 해도 함께해 주셔서 고맙습니다.", day: "2026-11-14" }]
           : { ok: true };
     return route.fulfill({ json });
   });

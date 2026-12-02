@@ -38,6 +38,10 @@ async function holdAwardsRead(reader: Page, action: "bootstrap" | "dashboard") {
 test.beforeAll(async () => {
   await signAdmin();
   await sql`delete from public.surveys where employee_id=(select id from private.employees where employee_no='TEST-001')`;
+  await sql`delete from public.forest_posts where id in (
+    select o.post_id from private.forest_owners o join private.employees e on e.id=o.employee_id
+    where e.employee_no='TEST-001')`;
+  await sql`delete from private.forest_limits where employee_id=(select id from private.employees where employee_no='TEST-001')`;
   await sql`update private.settings set started_at=null,enabled=true,survey_open=true,nomination_open=true`;
   await command("waiting");
   await eventDate(false);
@@ -58,6 +62,8 @@ test("guest saves a story, then sees organizer reveals live through the ending",
   await page.getByRole("button", { name: "우리의 자리로" }).click();
   await expect(page.getByRole("link", { name: "나의 이야기" })).toBeVisible();
   await page.getByRole("link", { name: "나의 이야기" }).click();
+  const pagerLinks = page.locator(".book-pager a");
+  await expect(pagerLinks).toHaveCount(0);
   await page.getByLabel("오늘 가장 먹고 싶은 음식은?").selectOption("고기");
   await page.getByLabel("퇴근 뒤, 나를 가장 나답게 만드는 취미는?").selectOption("운동");
   await page.getByLabel("최근 즐겨보는 유튜브 채널은?").fill("가상 산책 채널");
@@ -67,14 +73,35 @@ test("guest saves a story, then sees organizer reveals live through the ending",
   await expect(page.getByRole("checkbox")).toHaveCount(0);
   await page.getByRole("button", { name: "이야기 저장하고 다음으로" }).click();
   await expect(page.getByLabel("추천할 동료")).toBeVisible();
+  await expect(pagerLinks).toHaveCount(0);
   const d = await dashboard();
   const colleague = d.employees.find((e) => e.employee_no === "TEST-002");
   const self = d.employees.find((e) => e.employee_no === "TEST-001");
   if (!colleague || !self) throw new Error("Missing local fixtures");
   await page.getByLabel("추천할 동료").selectOption(colleague.id);
-  await page.getByLabel("고마운 이유 (10자 이상)").fill("늘 먼저 손을 내밀어 준 동료");
+  await expect(page.getByLabel("고마운 이유 (선택)")).toBeEmpty();
   await page.getByRole("button", { name: "마음을 전하고 이야기 트리로" }).click();
   await expect(page.getByRole("heading", { name: "혜성식품 이야기 트리" })).toBeVisible();
+  await expect(pagerLinks).toHaveCount(0);
+  await page.getByLabel("혜성식품에게 전하고 싶은 말").fill("함께해서 고마운 한 해였습니다.");
+  await expect(pagerLinks).toHaveCount(0);
+  await page.getByRole("button", { name: "익명으로 마음 남기기" }).click();
+  await expect(pagerLinks).toHaveCount(2);
+  await page.reload();
+  await expect(pagerLinks).toHaveCount(2);
+  const body = page.getByLabel("혜성식품에게 전하고 싶은 말");
+  await page.getByRole("button", { name: "내 글 삭제하기" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "확인", exact: true }).click();
+  await expect(body).toBeVisible();
+  await expect(pagerLinks).toHaveCount(0);
+  const pager = page.locator(".book-pager");
+  await pager.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "artifacts/screens/saved-pager/forest-incomplete.png" });
+  await body.fill("서로를 응원하는 한 해가 되기를 바랍니다.");
+  await page.getByRole("button", { name: "익명으로 마음 남기기" }).click();
+  await expect(pagerLinks).toHaveCount(2);
+  await pager.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "artifacts/screens/saved-pager/forest-complete.png" });
   await page.getByRole("link", { name: "다음 장 →" }).click();
   await expect(page).toHaveURL(/#\/event$/);
   await expect(page.getByText("당신의 이야기가 잘 도착했습니다.")).toBeVisible();

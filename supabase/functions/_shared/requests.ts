@@ -66,11 +66,7 @@ export const requestSchema = z.discriminatedUnion("action", [
     action: z.literal("nominate"),
     payload: z.object({
       nominee_id: uuid,
-      reason: z
-        .string()
-        .trim()
-        .max(300)
-        .refine((value) => Array.from(value).length >= 10, "추천 이유를 10자 이상 작성해주세요."),
+      reason: z.string().trim().max(300).default(""),
     }),
   }),
   z.object({ action: z.literal("command"), payload: commandSchema }),

@@ -31,6 +31,10 @@ export function useParticipant() {
   }, []);
   const refresh = useCallback(() => load(false), [load]);
   const refreshAfterSave = useCallback(() => load(true), [load]);
+  const refreshForestStatus = useCallback(() => {
+    setData((old) => (old?.has_forest_post ? { ...old, has_forest_post: false } : old));
+    return load(true);
+  }, [load]);
   useEffect(() => {
     void refresh();
     const channel = supabase
@@ -66,5 +70,5 @@ export function useParticipant() {
       document.removeEventListener("visibilitychange", recover);
     };
   }, [refresh]);
-  return { data, error, connection, refresh, refreshAfterSave };
+  return { data, error, connection, refresh, refreshAfterSave, refreshForestStatus };
 }

@@ -19,7 +19,7 @@ test("a visible invitation still reaches reading when no animation frame arrives
 test("a height-only resize does not cancel a user page turn", async ({ page }) => {
   await fixture(page);
   await page.goto("/?motionDebug=1#/survey");
-  await page.getByRole("link", { name: /다음 장/ }).click();
+  await page.getByRole("link", { name: "고마운 동료", exact: true }).click();
   await expect(page.locator(".curl-stage")).toHaveAttribute("data-turn", "forward");
   await page.setViewportSize({ width: 390, height: 720 });
   await expect(page.locator(".curl-stage")).toHaveAttribute("data-mode", /webgl|dom/);

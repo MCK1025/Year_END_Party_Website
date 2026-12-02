@@ -1,5 +1,5 @@
 import { okSchema } from "../../supabase/functions/_shared/contracts";
-import { useBookDraft } from "../components/book/drafts";
+import { DiscardUnavailableDrafts, useBookDraft } from "../components/book/drafts";
 import { useSavedNavigation } from "../components/book/useSavedNavigation";
 import { Button, Note, Panel, Select, TextArea } from "../components/ui";
 import { api } from "../lib/api";
@@ -30,6 +30,12 @@ export function Nominate() {
         </p>
       </header>
       {!open && <Note>추천이 마감되었습니다. 제출한 내용은 확인만 가능합니다.</Note>}
+      {!open && (
+        <DiscardUnavailableDrafts
+          matches={(key) => key === "reason" || key === "selected"}
+          label="저장하지 않은 추천 변경 취소"
+        />
+      )}
       {submitted && (!editing || !open) ? (
         <Panel title="이미 추천하였습니다.">
           <p>{nominee ? `${nominee.name} · ${nominee.department}` : "추천한 동료"}</p>
@@ -78,27 +84,33 @@ export function Nominate() {
               ))}
             </Select>
             <TextArea
-              label="고마운 이유 (10자 이상)"
+              label="고마운 이유 (선택)"
               value={reason}
-              required
-              minLength={10}
               maxLength={300}
               onChange={(e) => setReason(e.target.value)}
               disabled={!open || task.busy}
             />
             <p className="small" aria-live="polite">
-              {reasonLength} / 300자 · 추천 이유를 10자 이상 작성해주세요.
+              {reasonLength} / 300자
             </p>
             <p className="small">
               한 사람당 최종 추천 한 표가 반영됩니다. 마감 전까지 바꿀 수 있으며, 이유는 검수 후 익명으로
               소개할 수 있습니다.
             </p>
             {task.notice && <Note error={task.failed}>{task.notice}</Note>}
-            <Button type="submit" busy={task.busy} disabled={!selected || !open || reasonLength < 10}>
+            <Button type="submit" busy={task.busy} disabled={!selected || !open}>
               {submitted ? "추천 수정 저장" : "마음을 전하고 이야기 트리로"}
             </Button>
             {submitted && (
-              <Button variant="secondary" disabled={task.busy} onClick={() => setEditing(false)}>
+              <Button
+                variant="secondary"
+                disabled={task.busy}
+                onClick={() => {
+                  forgetSelected();
+                  forgetReason();
+                  setEditing(false);
+                }}
+              >
                 수정 취소
               </Button>
             )}

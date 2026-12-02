@@ -13,6 +13,7 @@ const Context = createContext<{
   readonly data: Bootstrap;
   readonly responseWindow: boolean;
   readonly refresh: () => Promise<void>;
+  readonly refreshForestStatus: () => Promise<void>;
 } | null>(null);
 export function useGuest() {
   const value = useContext(Context);
@@ -20,7 +21,7 @@ export function useGuest() {
   return value;
 }
 export function Participant() {
-  const { data, error, connection, refresh, refreshAfterSave } = useParticipant();
+  const { data, error, connection, refresh, refreshAfterSave, refreshForestStatus } = useParticipant();
   const responseWindow = useResponseWindow({
     started: !!data?.settings.started_at || !!data?.state.editing_locked,
     start: data?.settings.event_start_at ?? null,
@@ -79,10 +80,16 @@ export function Participant() {
       </main>
     );
   return (
-    <Context.Provider value={{ data, responseWindow, refresh: refreshAfterSave }}>
+    <Context.Provider value={{ data, responseWindow, refresh: refreshAfterSave, refreshForestStatus }}>
       <CardData key={data.self.id} completed={completed} revision={data.state.revision}>
         <EmployeeDrafts key={data.self.id}>
           <BookLayout
+            submissionsSaved={Boolean(
+              data.survey &&
+                data.questions.every((q) => data.survey?.answers[q.id]?.trim()) &&
+                data.nomination &&
+                data.has_forest_post,
+            )}
             treeOpen={treeOpen}
             event={data.state}
             scene={JSON.stringify([

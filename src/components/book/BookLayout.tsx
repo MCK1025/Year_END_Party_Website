@@ -5,6 +5,7 @@ import { motionMedia, motionPolicy, safeRoute } from "../../lib/motion";
 import { traceMotion } from "../../lib/motionDebug";
 import { freezeTurn } from "./bookTurn";
 import { ChapterSurface } from "./ChapterSurface";
+import { useHasUnsavedInput } from "./drafts";
 import { useBookView } from "./preferences";
 import { turnReadingPage } from "./turnReadingPage";
 import { useLivePageTurn } from "./useLivePageTurn";
@@ -28,14 +29,20 @@ export function BookLayout({
   event,
   status,
   scene,
+  submissionsSaved,
 }: {
   readonly children: ReactNode;
   readonly treeOpen: boolean;
   readonly event: EventState;
   readonly status: ReactNode;
   readonly scene: string;
+  readonly submissionsSaved: boolean;
 }) {
-  const { pathname, state, key } = useLocation();
+  const { pathname: routePath, state, key } = useLocation();
+  const pathname = routePath.replace(/\/+$/, "").toLowerCase();
+  const unsaved = useHasUnsavedInput();
+  const entryPage = pathname === "/survey" || pathname === "/nominate" || pathname === "/forest";
+  const showPagerLinks = !entryPage || (submissionsSaved && !unsaved);
   const action = useNavigationType();
   const { still } = useBookView();
   const browsing = event.phase === "COMPLETED";
@@ -230,13 +237,13 @@ export function BookLayout({
             </section>
           </div>
           <footer className="book-pager">
-            {prev && (
+            {showPagerLinks && prev && (
               <Link to={prev.path} state={where}>
                 ← 이전 장
               </Link>
             )}
             <span aria-hidden="true">{index >= 0 ? String(index + 1).padStart(2, "0") : "—"}</span>
-            {next && (
+            {showPagerLinks && next && (
               <Link to={next.path} state={where}>
                 다음 장 →
               </Link>

@@ -42,6 +42,8 @@ describe.sequential("own-only forest and reviewed Christmas publication", () => 
       ).toBe(403);
       const race = await Promise.all([post(first), post(second)]);
       expect(race.map((r) => r.error?.context?.status ?? 200).sort()).toEqual([200, 409]);
+      expect((await boot(second)).has_forest_post).toBe(true);
+      expect((await boot(other)).has_forest_post).toBe(false);
       expect((await post(other)).error).toBeNull();
       await change(true);
       expect((await boot(second)).settings.forest_multiple).toBe(true);
@@ -59,6 +61,8 @@ describe.sequential("own-only forest and reviewed Christmas publication", () => 
         );
         await call(first, { action: "forest_delete", payload: { id: item.id } }, okSchema);
       }
+      expect((await boot(second)).has_forest_post).toBe(false);
+      expect((await boot(other)).has_forest_post).toBe(true);
       expect((await post(second)).error).toBeNull();
       await sql`update private.settings set started_at=now() where id`;
       await change(true);
@@ -69,19 +73,24 @@ describe.sequential("own-only forest and reviewed Christmas publication", () => 
       await Promise.all([first, second, other].map((c) => c.auth.signOut()));
     }
   });
-  it("rejects a recommendation reason shorter than ten characters at Edge and SQL boundaries", async () => {
+  it("saves a recommendation with no reason or a short reason and still rejects over 300 characters", async () => {
     const c = await employee(0);
     const me = await boot(c);
     const nominee = me.directory.find((p) => p.id !== me.self.id);
     if (!nominee) throw new Error("Missing fixture");
+    for (const payload of [{ nominee_id: nominee.id }, { nominee_id: nominee.id, reason: "감사" }]) {
+      const { error } = await c.functions.invoke("portal", { body: { action: "nominate", payload } });
+      expect(error).toBeNull();
+      expect((await boot(c)).nomination?.reason).toBe(payload.reason ?? "");
+    }
     const invalid = await c.functions.invoke("portal", {
-      body: { action: "nominate", payload: { nominee_id: nominee.id, reason: "짧은 이유" } },
+      body: { action: "nominate", payload: { nominee_id: nominee.id, reason: "가".repeat(301) } },
     });
     expect(invalid.error?.context?.status).toBe(400);
     const actor = (await c.auth.getUser()).data.user;
     if (!actor) throw new Error("Missing authenticated fixture");
     await expect(
-      sql`select public.portal(${actor.id},'nominate',${sql.json({ nominee_id: nominee.id, reason: "         짧음          " })})`,
+      sql`select public.portal(${actor.id},'nominate',${sql.json({ nominee_id: nominee.id, reason: "가".repeat(301) })})`,
     ).rejects.toThrow();
     await call(
       c,

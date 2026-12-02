@@ -58,22 +58,22 @@ test("one active employee page preserves writing across chapters, history, motio
   const story = page.getByLabel("어릴 적 나의 꿈은?");
   const text = "우주를 보고 싶어요.\n똠 뷁 ㅋㅠ ABC 2026 🙂";
   await story.fill(text);
-  await page.getByRole("checkbox", { name: /내 답변을/ }).check();
+  await expect(page.locator(".book-pager a")).toHaveCount(0);
   await capture(page, "survey");
-  await page.getByRole("link", { name: /다음 장/ }).click();
+  await page.getByRole("link", { name: "고마운 동료", exact: true }).click();
   await expect(page.locator(".curl-stage")).toHaveAttribute("data-turn", "forward");
-  await page.getByLabel("고마운 이유 (10자 이상)").fill("한 해 동안 도움을 많이 받았어요.");
-  await page.getByRole("link", { name: /이전 장/ }).click();
+  await page.getByLabel("고마운 이유 (선택)").fill("한 해 동안 도움을 많이 받았어요.");
+  await page.getByRole("link", { name: "나의 이야기", exact: true }).click();
   await expect(page.locator(".curl-stage")).toHaveAttribute("data-turn", "backward");
   await expect(story).toHaveValue(text);
   await page.locator(".book-settings summary").click();
   await page.getByLabel("페이지 효과 끄기").check();
   await page.locator(".book-settings summary").click();
   await expect(story).toHaveValue(text);
-  await expect(page.getByRole("checkbox", { name: /내 답변을/ })).toBeChecked();
+  await expect(page.locator(".book-pager a")).toHaveCount(0);
   await capture(page, "gamja");
   await page.goBack();
-  await expect(page.getByLabel("고마운 이유 (10자 이상)")).toHaveValue("한 해 동안 도움을 많이 받았어요.");
+  await expect(page.getByLabel("고마운 이유 (선택)")).toHaveValue("한 해 동안 도움을 많이 받았어요.");
   await page.goForward();
   await page.getByRole("button", { name: "이야기 저장하고 다음으로" }).click();
   await expect(page.getByRole("alert").first()).toContainText("저장 결과 확인 연결 오류");
@@ -131,7 +131,7 @@ test("login and editing work with font downloads blocked, small window and zoom"
     document.documentElement.style.zoom = "2";
   });
   await page.getByLabel("어릴 적 나의 꿈은?").fill("글꼴을 못 받아도 쓸 수 있어요.");
-  await page.getByRole("link", { name: /다음 장/ }).click();
+  await page.getByRole("link", { name: "고마운 동료", exact: true }).click();
   await expect(page.getByLabel("추천할 동료")).toBeVisible();
 });
 test("invitation to the inside cover retains the six digit login and view preferences", async ({ page }) => {

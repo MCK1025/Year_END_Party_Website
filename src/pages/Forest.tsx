@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { okSchema } from "../../supabase/functions/_shared/contracts";
 import { type ForestPost, forestKinds, forestListSchema } from "../../supabase/functions/_shared/forest";
-import { useBookDraft } from "../components/book/drafts";
+import { DiscardUnavailableDrafts, useBookDraft, useDiscardForestDraft } from "../components/book/drafts";
 import { ForestForm } from "../components/ForestForm";
 import { Button, Confirm, Note, Panel } from "../components/ui";
 import { api, message } from "../lib/api";
@@ -12,13 +12,14 @@ export function Forest({ admin = false }: { readonly admin?: boolean }) {
   return admin ? <ForestBoard admin locked={false} /> : <EmployeeForest />;
 }
 function EmployeeForest() {
-  const { data, responseWindow } = useGuest();
+  const { data, responseWindow, refreshForestStatus } = useGuest();
   const started = data.state.editing_locked || !!data.settings.started_at;
   return (
     <ForestBoard
       admin={false}
       locked={started && !(data.settings.forest_edit_open && responseWindow)}
       multiple={data.settings.forest_multiple}
+      refreshForestStatus={refreshForestStatus}
     />
   );
 }
@@ -26,16 +27,19 @@ function ForestBoard({
   admin,
   locked,
   multiple = false,
+  refreshForestStatus,
 }: {
   readonly admin: boolean;
   readonly locked: boolean;
   readonly multiple?: boolean;
+  readonly refreshForestStatus?: () => Promise<void>;
 }) {
   const [posts, setPosts] = useState<ForestPost[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [more, setMore] = useState(false);
   const [editing, setEditing] = useBookDraft("forestEditing", null);
+  const discardDraft = useDiscardForestDraft();
   const [deleting, setDeleting] = useState<ForestPost | null>(null);
   useEffect(() => {
     if (locked) setDeleting(null);
@@ -48,6 +52,10 @@ function ForestBoard({
     setMore(result.length === 20);
     setError("");
   }, [action]);
+  const afterWrite = async () => {
+    await refreshForestStatus?.();
+    await refresh();
+  };
   useEffect(() => {
     let live = true;
     void refresh()
@@ -90,8 +98,18 @@ function ForestBoard({
               이미 마음을 남기셨습니다. 아래 ‘내가 보낸 마음’에서 글을 수정하거나 삭제할 수 있습니다.
             </Note>
           ) : multiple || (!loading && !error) ? (
-            <ForestForm locked={locked} multiple={multiple} saved={refresh} />
+            <ForestForm locked={locked} multiple={multiple} saved={afterWrite} />
           ) : null}
+          <DiscardUnavailableDrafts
+            matches={(key) => {
+              if (!key.startsWith("body:") && !key.startsWith("kind:")) return false;
+              if (locked) return true;
+              const id = key.split(":")[1];
+              if (id === "new") return !multiple && posts.length > 0;
+              return !loading && !error && !more && !posts.some((p) => String(p.id) === id);
+            }}
+            label="저장할 수 없는 이야기 초안 취소"
+          />
         </Panel>
       )}
       {admin && (
@@ -106,7 +124,7 @@ function ForestBoard({
         <Button
           variant="secondary"
           busy={task.busy}
-          onClick={() => void task.run(refresh, "글을 확인했습니다.")}
+          onClick={() => void task.run(afterWrite, "글을 확인했습니다.")}
         >
           다시 확인
         </Button>
@@ -133,7 +151,7 @@ function ForestBoard({
               post={post}
               locked={locked}
               saved={async () => {
-                await refresh();
+                await afterWrite();
                 setEditing(null);
               }}
               cancel={() => setEditing(null)}
@@ -186,8 +204,9 @@ function ForestBoard({
           action={() =>
             task.run(async () => {
               await api({ action: "forest_delete", payload: { id: deleting.id } }, okSchema);
+              discardDraft(deleting.id);
               setEditing(null);
-              await refresh();
+              await afterWrite();
             }, "글을 삭제했습니다.")
           }
         >

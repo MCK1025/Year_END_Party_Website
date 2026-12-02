@@ -53,7 +53,7 @@ test.afterAll(async () => {
   await command("waiting");
   await sql.end();
 });
-test("owner deletion, ten-character recommendation, reviewed WebGL tree, note zoom and dismissal", async ({
+test("owner deletion, optional recommendation reason, reviewed WebGL tree, note zoom and dismissal", async ({
   page,
   browser,
 }) => {
@@ -67,10 +67,9 @@ test("owner deletion, ten-character recommendation, reviewed WebGL tree, note zo
   const nominee = (await dashboard()).employees.find((p) => p.employee_no === "TEST-002");
   if (!nominee) throw new Error("Missing local employee");
   await page.getByLabel("추천할 동료").selectOption(nominee.id);
-  await page.getByLabel("고마운 이유 (10자 이상)").fill("123456789");
-  await expect(page.getByRole("button", { name: "마음을 전하고 이야기 트리로" })).toBeDisabled();
-  await capture(page, "reason-short");
-  await page.getByLabel("고마운 이유 (10자 이상)").fill("1234567890");
+  await expect(page.getByRole("button", { name: "마음을 전하고 이야기 트리로" })).toBeEnabled();
+  await capture(page, "reason-optional");
+  await page.getByLabel("고마운 이유 (선택)").fill("고마워요");
   await expect(page.getByRole("button", { name: "마음을 전하고 이야기 트리로" })).toBeEnabled();
   await capture(page, "reason-valid");
   await page.getByRole("link", { name: "이야기 트리", exact: true }).click();

@@ -131,7 +131,7 @@ test("rescheduling reopens selected employee forms live and closes them at the n
     await expect(surveyPage).toHaveURL(/#\/nominate$/);
     await nominationPage.getByRole("button", { name: "추천 수정하기" }).click();
     await nominationPage
-      .getByLabel("고마운 이유 (10자 이상)")
+      .getByLabel("고마운 이유 (선택)")
       .fill("일정을 변경한 뒤 다시 전하는 고마운 마음입니다.");
     await nominationPage.screenshot({ path: "artifacts/screens/reschedule/nomination-open-375.png" });
     await nominationPage.getByRole("button", { name: "추천 수정 저장" }).click();
