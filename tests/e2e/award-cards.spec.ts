@@ -5,12 +5,16 @@ import { fixture } from "./notebook-fixture";
 
 for (const role of ["employee", "preview"] as const) {
   test(`top five gratitude cards and reviewed messages on the ${role} screen`, async ({ page }) => {
-    const standings = [5, 3, 3, 2, 1].map((votes, i) => ({
+    const nominees = [
+      { name: "윤가람", department: "사원", votes: 5, place: 1 },
+      { name: "최다온", department: "과장", votes: 3, place: 2 },
+      { name: "김나래", department: "부장", votes: 3, place: 2 },
+      { name: "강다인", department: "과장", votes: 2, place: 4 },
+      { name: "박소담", department: "주임", votes: 1, place: 5 },
+    ];
+    const standings = nominees.map((nominee, i) => ({
       id: crypto.randomUUID(),
-      name: `가상동료 ${i + 1}`,
-      department: "사원",
-      votes,
-      place: [1, 2, 2, 4, 5][i] ?? 5,
+      ...nominee,
       reasons: i === 4 ? [] : [`함께해 주셔서 고맙습니다 ${i + 1}`, "늘 도와주셨어요."],
     }));
     const state: EventState = {
@@ -62,23 +66,25 @@ for (const role of ["employee", "preview"] as const) {
     }
     const cards = page.getByRole("list", { name: "고마운 동료 순위" }).getByRole("button");
     await expect(cards).toHaveCount(5);
+    await expect(cards.locator("strong")).toHaveText(["김나래", "강다인", "최다온", "박소담", "윤가람"]);
     await expect(page.getByText("늘 도와주셨어요.")).toHaveCount(0);
     await cards.first().scrollIntoViewIfNeeded();
     await page
       .getByRole("list", { name: "고마운 동료 순위" })
       .screenshot({ path: `artifacts/screens/award-cards/${role}.png` });
     for (const [i, row] of standings.entries()) {
-      await expect(cards.nth(i)).toContainText(`${row.place}위`);
-      await cards.nth(i).click();
+      const card = cards.filter({ hasText: row.name });
+      await expect(card).toContainText(`${row.place}위`);
+      await card.click();
       const dialog = page.getByRole("dialog", { name: `${row.name} · 추천 이유` });
       await expect(dialog).toBeVisible();
       if (i === 4) await expect(dialog).toContainText("공개된 추천 이유가 아직 없습니다.");
       else await expect(dialog.getByRole("listitem")).toHaveText(row.reasons);
       if (i === 0) await dialog.screenshot({ path: `artifacts/screens/award-cards/${role}-reasons.png` });
       await page.keyboard.press("Escape");
-      await expect(cards.nth(i)).toBeFocused();
+      await expect(card).toBeFocused();
     }
-    await cards.first().click();
+    await cards.filter({ hasText: "윤가람" }).click();
     async function refresh() {
       state.revision++;
       if (role === "employee") await page.evaluate(() => window.dispatchEvent(new Event("online")));
@@ -91,5 +97,14 @@ for (const role of ["employee", "preview"] as const) {
     await refresh();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(cards).toHaveCount(4);
+    state.payload.standings = standings.map((row) =>
+      row.name === "강다인" ? { ...row, department: "대리" } : row,
+    );
+    await refresh();
+    await expect(cards.locator("strong")).toHaveText(["김나래", "최다온", "강다인", "박소담", "윤가람"]);
+    const otherTitles = ["사원", "책임연구원", "반장", "상무", "팀장"];
+    state.payload.standings = standings.map((row, i) => ({ ...row, department: otherTitles[i] ?? "" }));
+    await refresh();
+    await expect(cards.locator("strong")).toHaveText(["윤가람", "강다인", "김나래", "박소담", "최다온"]);
   });
 }

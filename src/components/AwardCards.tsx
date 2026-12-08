@@ -4,8 +4,18 @@ import type { EventState } from "../../supabase/functions/_shared/contracts";
 import { CardDialog } from "./CardDialog";
 import { Panel } from "./ui";
 
+const jobTitles = ["부장", "과장", "대리", "주임", "사원"];
+function titleOrder(title: string) {
+  const index = jobTitles.indexOf(title.trim());
+  return index < 0 ? jobTitles.length : index;
+}
+
 export function AwardCards({ payload }: { readonly payload: EventState["payload"] }) {
-  const rows = payload.standings ?? (payload.winners ?? []).slice(0, 5).map((w) => ({ ...w, place: 1 }));
+  const nominees = payload.standings ?? (payload.winners ?? []).slice(0, 5).map((w) => ({ ...w, place: 1 }));
+  const rows = [...nominees].sort(
+    (a, b) =>
+      titleOrder(a.department) - titleOrder(b.department) || a.name.trim().localeCompare(b.name.trim(), "ko"),
+  );
   const [selectedId, select] = useState<string | null>(null);
   const selected = rows.find((row) => row.id === selectedId);
   useEffect(() => {
