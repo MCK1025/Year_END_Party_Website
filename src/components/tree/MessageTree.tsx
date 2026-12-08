@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { type ForestPost, forestKinds } from "../../../supabase/functions/_shared/forest";
+import { forestKinds, type TreeNote } from "../../../supabase/functions/_shared/forest";
 import { Button } from "../ui";
 import { NoteDialog } from "./NoteDialog";
 import { ornament, storiesPerTree } from "./ornaments";
@@ -10,7 +10,7 @@ export function MessageTree({
   page = 0,
   failed,
 }: {
-  readonly notes: readonly ForestPost[];
+  readonly notes: readonly TreeNote[];
   readonly total: number | null;
   readonly page?: number;
   readonly failed: boolean;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loginSchema } from "../../supabase/functions/_shared/contracts";
+import { forestListSchema, forestTreeSchema } from "../../supabase/functions/_shared/forest";
 import { requestSchema } from "../../supabase/functions/_shared/requests";
 
 describe("six-digit employee password boundary", () => {
@@ -35,6 +36,14 @@ describe("six-digit employee password boundary", () => {
 });
 
 describe("anonymous forest submission boundary", () => {
+  it("keeps the author's date out of public notes, including responses from older servers", () => {
+    const note = { id: 1, kind: "thanks", body: "12월 1일 도와주셔서 고마웠습니다." };
+    const original = { ...note, day: "2026-12-05" };
+    expect(forestListSchema.parse([original])).toEqual([original]);
+    for (const entry of [original, note]) {
+      expect(forestTreeSchema.parse({ total: 1, notes: [entry] }).notes).toEqual([note]);
+    }
+  });
   it("rejects an author identity supplied alongside an anonymous message", () => {
     // Given / When / Then
     expect(

@@ -149,8 +149,13 @@ describe.sequential("own-only forest and reviewed Christmas publication", () => 
     const first = await invoke("forest_tree");
     expect(first.data.notes).toHaveLength(12);
     expect(first.data.total).toBe(15);
-    expect(Object.keys(first.data.notes[0]).sort()).toEqual(["body", "day", "id", "kind"]);
-    expect((await invoke("forest_tree", { before: first.data.notes.at(-1).id })).data.notes).toHaveLength(3);
+    const next = await invoke("forest_tree", { before: first.data.notes.at(-1).id });
+    expect(next.data.notes).toHaveLength(3);
+    const snapshot = await c.from("forest_tree_notes").select("*");
+    expect(snapshot.data).toHaveLength(15);
+    for (const note of [...first.data.notes, ...next.data.notes, ...(snapshot.data ?? [])]) {
+      expect(Object.keys(note).sort()).toEqual(["body", "id", "kind"]);
+    }
     const fresh = await employee(1);
     expect((await boot(fresh)).state.tree_open).toBe(true);
     const own = await invoke("forest_post", { kind: "wish", body: "가상 마감 거절" });

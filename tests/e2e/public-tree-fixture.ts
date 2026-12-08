@@ -49,7 +49,6 @@ export async function publicTreeFixture(
             id: start - i,
             kind: "thanks",
             body: `가상의 겨울 이야기 ${start - i}`,
-            day: "2026-11-15",
           })),
         },
       });

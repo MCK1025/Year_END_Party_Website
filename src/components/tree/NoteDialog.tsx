@@ -1,10 +1,9 @@
-import { useEffect, useId, useRef } from "react";
-import { type ForestPost, forestKinds } from "../../../supabase/functions/_shared/forest";
-import { Button } from "../ui";
+import { XIcon } from "@phosphor-icons/react";
+import { useEffect, useRef } from "react";
+import type { TreeNote } from "../../../supabase/functions/_shared/forest";
 
-export function NoteDialog({ note, close }: { readonly note: ForestPost; readonly close: () => void }) {
+export function NoteDialog({ note, close }: { readonly note: TreeNote; readonly close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const title = useId();
   useEffect(() => {
     const previous = document.activeElement;
     const element = dialog.current;
@@ -18,7 +17,7 @@ export function NoteDialog({ note, close }: { readonly note: ForestPost; readonl
     <dialog
       ref={dialog}
       className={`tree-note-dialog ${note.kind}`}
-      aria-labelledby={title}
+      aria-label="이야기 쪽지"
       onCancel={close}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
@@ -38,17 +37,10 @@ export function NoteDialog({ note, close }: { readonly note: ForestPost; readonl
           close();
       }}
     >
-      <div className="stack">
-        <p className="overline">A little note, a little closer</p>
-        <h2 id={title}>{forestKinds[note.kind]}</h2>
-        <p className="tree-note-body">{note.body}</p>
-        <p className="small">
-          이름 없이 전하는 마음 · <span className="keep-phrase">{note.day}</span>
-        </p>
-        <Button variant="secondary" onClick={close}>
-          트리로 돌아가기
-        </Button>
-      </div>
+      <button type="button" className="tree-note-close" aria-label="트리로 돌아가기" onClick={close}>
+        <XIcon size={20} aria-hidden="true" />
+      </button>
+      <p className="tree-note-body">{note.body}</p>
     </dialog>
   );
 }

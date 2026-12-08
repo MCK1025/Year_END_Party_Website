@@ -32,7 +32,9 @@ for (const count of [0, 1, 3, 12, 13, 30, 31]) {
     if (count) {
       await buttons.first().focus();
       await page.keyboard.press("Enter");
-      await expect(page.getByRole("dialog")).toContainText(`가상의 겨울 이야기 ${count}`);
+      await expect(page.getByRole("dialog", { name: "이야기 쪽지" })).toHaveText(
+        `가상의 겨울 이야기 ${count}`,
+      );
       await page.keyboard.press("Escape");
       await expect(buttons.first()).toBeFocused();
     }

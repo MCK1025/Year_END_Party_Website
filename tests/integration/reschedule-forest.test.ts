@@ -33,7 +33,7 @@ describe.sequential("own story editing before a rescheduled start", () => {
     const other = await employee(1);
     const sameOwner = await employee(0);
     const settings = (await dashboard()).settings;
-    await sql`insert into public.forest_tree_notes select id,kind,body,day from public.forest_posts where id=${post.id}`;
+    await sql`insert into public.forest_tree_notes (id,kind,body) select id,kind,body from public.forest_posts where id=${post.id}`;
     await sql`update public.event_public_state set phase='COMPLETED',tree_open=true,revision=revision+1 where id`;
     // When: only the date/time changes; survey and nomination stay closed.
     await call(

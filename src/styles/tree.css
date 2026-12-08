@@ -173,6 +173,15 @@
 .tree-note-dialog::backdrop {
   background: color-mix(in srgb, var(--tree-night) 80%, transparent);
 }
+.tree-note-close {
+  display: grid;
+  place-items: center;
+  margin-inline-start: auto;
+  min-width: 44px;
+  min-height: 44px;
+  color: inherit;
+  cursor: pointer;
+}
 .tree-note-body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

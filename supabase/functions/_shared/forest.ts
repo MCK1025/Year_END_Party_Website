@@ -1,14 +1,18 @@
 import { z } from "zod";
 
 export const forestKindSchema = z.enum(["wish", "thanks", "regret"]);
-export const forestPostSchema = z.object({
+const treeNoteSchema = z.object({
   id: z.number().int().positive().safe(),
   kind: forestKindSchema,
   body: z.string(),
-  day: z.iso.date(),
 });
+export const forestPostSchema = treeNoteSchema.extend({ day: z.iso.date() });
 export const forestListSchema = z.array(forestPostSchema);
-export const forestTreeSchema = z.object({ notes: forestListSchema, total: z.number().int().nonnegative() });
+export const forestTreeSchema = z.object({
+  notes: z.array(treeNoteSchema),
+  total: z.number().int().nonnegative(),
+});
+export type TreeNote = z.infer<typeof treeNoteSchema>;
 export type ForestPost = z.infer<typeof forestPostSchema>;
 export const forestKinds = {
   wish: "바라는 점",

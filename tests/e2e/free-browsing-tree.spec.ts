@@ -21,7 +21,12 @@ test("the first visit to the free-browsing tree stays readable when additional s
   await expect(page.locator(".paper-fir")).toBeVisible();
   await expect(page.getByText("2개의 이야기")).toBeVisible();
   await page.getByRole("button", { name: /이야기 01 열기/ }).click();
-  await expect(page.getByRole("dialog")).toContainText("가상의 겨울 이야기 2");
+  await expect(page.getByRole("dialog", { name: "이야기 쪽지" })).toHaveText("가상의 겨울 이야기 2");
+  await page
+    .getByRole("dialog")
+    .screenshot({ path: "artifacts/screens/public-tree-date/anonymous-note.png" });
+  await page.getByRole("button", { name: "트리로 돌아가기" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 for (const recovery of ["button", "reconnect"] as const) {
