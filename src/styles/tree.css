@@ -173,6 +173,12 @@
 .tree-note-dialog::backdrop {
   background: color-mix(in srgb, var(--tree-night) 80%, transparent);
 }
+.tree-note-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-bottom: var(--s3);
+}
 .tree-note-close {
   display: grid;
   place-items: center;

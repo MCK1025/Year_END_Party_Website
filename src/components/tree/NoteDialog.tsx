@@ -1,6 +1,6 @@
 import { XIcon } from "@phosphor-icons/react";
 import { useEffect, useRef } from "react";
-import type { TreeNote } from "../../../supabase/functions/_shared/forest";
+import { forestKinds, type TreeNote } from "../../../supabase/functions/_shared/forest";
 
 export function NoteDialog({ note, close }: { readonly note: TreeNote; readonly close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -37,9 +37,12 @@ export function NoteDialog({ note, close }: { readonly note: TreeNote; readonly 
           close();
       }}
     >
-      <button type="button" className="tree-note-close" aria-label="트리로 돌아가기" onClick={close}>
-        <XIcon size={20} aria-hidden="true" />
-      </button>
+      <header className="tree-note-heading">
+        <h2>{forestKinds[note.kind]}</h2>
+        <button type="button" className="tree-note-close" aria-label="트리로 돌아가기" onClick={close}>
+          <XIcon size={20} aria-hidden="true" />
+        </button>
+      </header>
       <p className="tree-note-body">{note.body}</p>
     </dialog>
   );

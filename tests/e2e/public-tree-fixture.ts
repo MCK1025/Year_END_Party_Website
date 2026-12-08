@@ -47,7 +47,7 @@ export async function publicTreeFixture(
           total,
           notes: Array.from({ length: Math.min(12, start) }, (_, i) => ({
             id: start - i,
-            kind: "thanks",
+            kind: ["regret", "wish", "thanks"][(start - i) % 3],
             body: `가상의 겨울 이야기 ${start - i}`,
           })),
         },

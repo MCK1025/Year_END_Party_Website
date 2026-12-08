@@ -154,7 +154,8 @@
     .book-surface h3,
     .invite-letter h1,
     .invitation-cover h1,
-    .login-form h2
+    .login-form h2,
+    .tree-note-dialog h2
   ) {
   font-family: var(--writing);
   font-weight: 400;

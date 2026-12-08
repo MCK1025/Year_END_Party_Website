@@ -32,9 +32,14 @@ for (const count of [0, 1, 3, 12, 13, 30, 31]) {
     if (count) {
       await buttons.first().focus();
       await page.keyboard.press("Enter");
-      await expect(page.getByRole("dialog", { name: "이야기 쪽지" })).toHaveText(
-        `가상의 겨울 이야기 ${count}`,
+      const dialog = page.getByRole("dialog", { name: "이야기 쪽지" });
+      const heading = dialog.getByRole("heading", { level: 2 });
+      await expect(heading).toHaveText(/^(고마운 점|바라는 점|아쉬운 점)$/);
+      await expect(buttons.first()).toHaveAttribute(
+        "aria-label",
+        new RegExp(`${await heading.textContent()}$`),
       );
+      await expect(dialog.locator(".tree-note-body")).toHaveText(`가상의 겨울 이야기 ${count}`);
       await page.keyboard.press("Escape");
       await expect(buttons.first()).toBeFocused();
     }
