@@ -25,7 +25,15 @@ language sql stable security definer set search_path='' as $$
   ) from ranked t where display_order <= 5;
 $$;
 
--- Refresh an already-open award page, retaining the current phase and pause state.
-with snapshot as materialized (select private.award_payload() as payload)
-update public.event_public_state s set payload=snapshot.payload, revision=s.revision+1, updated_at=now()
-from snapshot where s.id and s.phase='AWARDS' and s.payload is distinct from snapshot.payload;
+-- Lock in the same order as event commands. Read the latest approvals after waiting for the locks.
+do $refresh$
+declare live_phase text; fresh_payload jsonb;
+begin
+  perform 1 from private.settings where id for update;
+  select phase into live_phase from public.event_public_state where id for update;
+  if live_phase='AWARDS' then
+    fresh_payload:=private.award_payload();
+    update public.event_public_state set payload=fresh_payload, revision=revision+1, updated_at=now()
+      where id and payload is distinct from fresh_payload;
+  end if;
+end; $refresh$;
