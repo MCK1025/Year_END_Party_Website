@@ -126,7 +126,7 @@ try {
   data = await call("dashboard");
   await call("settings", { ...data.settings, nomination_open: false, survey_open: false });
   await command("phase", { phase: "AWARDS" });
-  await page.getByText("동료들의 마음이 가장 많이 모인 분을 소개합니다.").waitFor();
+  await page.getByRole("heading", { name: "당신이 있어, 참 다행이었습니다." }).waitFor();
   await capture(page, "12-awards");
   await command("phase", { phase: "END" });
   await page.getByRole("heading", { name: "다음 한 걸음도, 함께." }).waitFor();

@@ -80,6 +80,10 @@ export const stateSchema = z.object({
     question: z.string().optional(),
     results: z.array(resultSchema).optional(),
     winners: z.array(winnerSchema).optional(),
+    standings: z
+      .array(winnerSchema.extend({ place: z.number().int().min(1).max(5) }))
+      .max(5)
+      .optional(),
     message: z.string().optional(),
   }),
 });

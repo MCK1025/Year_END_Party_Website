@@ -79,7 +79,9 @@ export function DataPanel() {
               {e.name} · {e.department} <strong>{e.count}표</strong>
             </p>
           ))}
-          <p className="small">최다 득표 동률은 공동 수상입니다. 0표면 수상자를 공개하지 않습니다.</p>
+          <p className="small">
+            직원 화면에는 추천을 받은 동료가 득표순으로 최대 5명까지 표시됩니다. 동점은 같은 순위입니다.
+          </p>
         </Panel>
       </div>
       <Panel title="직원별 원본 조회">

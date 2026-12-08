@@ -264,6 +264,64 @@
   margin: 0;
   list-style: none;
 }
+.award-list,
+.award-reasons {
+  display: grid;
+  gap: var(--s3);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.award-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--ivory);
+  color: var(--ink);
+  font-family: var(--body);
+  text-align: start;
+  cursor: pointer;
+}
+.award-card[data-first="true"] {
+  border-color: var(--brass);
+  background: var(--navy);
+  color: var(--ivory);
+}
+.award-card:hover {
+  border-color: var(--gold-ink);
+}
+.award-place,
+.award-votes {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.award-place {
+  font-weight: 600;
+}
+.award-person {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+.award-card[data-first="true"] small {
+  color: var(--on-dark);
+}
+.award-reasons {
+  padding-top: var(--s4);
+}
+.award-reasons li {
+  padding: var(--s3) var(--s4);
+  border-inline-start: 2px solid var(--brass);
+  background: var(--paper);
+  font: 400 22px / 1.55 var(--writing, var(--body));
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .person-card-button {
   display: flex;
   flex-direction: column;
@@ -319,10 +377,14 @@
   padding-bottom: var(--s4);
   border-bottom: 1px solid var(--line);
 }
+.progress-preview .person-card-dialog h2,
 .employee-view .book-surface .person-card-dialog h2 {
   font-family: var(--body);
   font-size: 16px;
   font-weight: 600;
+}
+.progress-preview .award-reasons li {
+  font-size: 18px;
 }
 .person-card-dialog-header h2 span {
   display: block;

@@ -213,7 +213,13 @@ test("guest saves a story, then sees organizer reveals live through the ending",
     .screenshot({ path: "artifacts/screens/live-sequence/taste-results.png" });
   await organizer.getByRole("button", { name: "다음 순서 · 고마운 동료" }).click();
   await organizer.getByRole("dialog").getByRole("button", { name: "확인", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "가상직원 둘" })).toBeVisible({ timeout: 10000 });
+  const awardCard = page.getByRole("button", { name: /1위.*가상직원 둘/ });
+  await expect(awardCard).toBeVisible({ timeout: 10000 });
+  for (const viewer of [page, organizer]) {
+    await viewer.getByRole("button", { name: /1위.*가상직원 둘/ }).click();
+    await expect(viewer.getByRole("dialog")).toContainText("공개된 추천 이유가 아직 없습니다.");
+    await viewer.getByRole("button", { name: "닫기", exact: true }).click();
+  }
   await organizer.getByRole("button", { name: "새로고침", exact: true }).click();
   const endingButton = organizer.getByRole("button", { name: "다음 순서 · 다음 한 걸음" });
   await expect(endingButton).toBeVisible();
@@ -235,7 +241,7 @@ test("guest saves a story, then sees organizer reveals live through the ending",
   await expect(endingButton).toHaveCount(0);
   await expect(organizer.getByRole("heading", { name: ending })).toBeVisible();
   await expect(page.getByRole("heading", { name: ending })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "가상직원 둘" })).toHaveCount(0);
+  await expect(awardCard).toHaveCount(0);
   await organizer
     .locator(".progress-preview")
     .screenshot({ path: "artifacts/screens/live-sequence/ending-admin.png" });

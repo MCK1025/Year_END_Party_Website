@@ -1,4 +1,5 @@
 import type { EventState } from "../../supabase/functions/_shared/contracts";
+import { AwardCards } from "./AwardCards";
 import { CompanyLogo } from "./CompanyLogo";
 import { Panel } from "./ui";
 
@@ -107,32 +108,7 @@ export function EventView({
         </div>
       );
     case "AWARDS":
-      return (
-        <div className="stack">
-          <header className="page-heading">
-            <p className="overline">With our gratitude</p>
-            <h1>당신이 있어, 참 다행이었습니다.</h1>
-            <p className="muted">동료들의 마음이 가장 많이 모인 분을 소개합니다.</p>
-          </header>
-          {!p.winners?.length && (
-            <Panel>
-              <p className="empty">이번에는 집계된 추천이 없습니다.</p>
-            </Panel>
-          )}
-          {p.winners?.map((w) => (
-            <Panel key={w.id} dark>
-              <p className="overline">{(p.winners?.length ?? 0) > 1 ? "공동 1위" : "올해의 추천 동료"}</p>
-              <h2>{w.name}</h2>
-              <p>
-                {w.department} · {w.votes}표
-              </p>
-              {w.reasons.map((reason) => (
-                <blockquote key={reason}>“{reason}”</blockquote>
-              ))}
-            </Panel>
-          ))}
-        </div>
-      );
+      return <AwardCards payload={p} />;
     case "COMPLETED":
       return (
         <div className="stack">

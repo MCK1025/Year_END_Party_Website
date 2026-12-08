@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import type { EventState } from "../../supabase/functions/_shared/contracts";
 
 const id = "11111111-1111-4111-8111-111111111111";
 const person = { id, name: "가상 직원", department: "시험", active: true };
@@ -11,6 +12,7 @@ export async function fixture(
     treeOpen?: boolean;
     forestMultiple?: boolean;
     phase?: "PRE_SURVEY" | "WAITING" | "RECAP" | "END" | "COMPLETED";
+    state?: EventState;
     logoPath?: string;
     savedEntries?: { survey: boolean; nomination: boolean; tree: boolean };
   } = {},
@@ -78,7 +80,7 @@ export async function fixture(
               welcome: "함께하는 겨울",
               logo_path: options.logoPath ?? null,
             },
-            state: {
+            state: options.state ?? {
               phase: options.phase ?? "WHO_AM_I",
               revision: updates.revision,
               paused: updates.paused,
