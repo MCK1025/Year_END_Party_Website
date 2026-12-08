@@ -11,11 +11,16 @@ function titleOrder(title: string) {
 }
 
 export function AwardCards({ payload }: { readonly payload: EventState["payload"] }) {
-  const nominees = payload.standings ?? (payload.winners ?? []).slice(0, 5).map((w) => ({ ...w, place: 1 }));
-  const rows = [...nominees].sort(
-    (a, b) =>
-      titleOrder(a.department) - titleOrder(b.department) || a.name.trim().localeCompare(b.name.trim(), "ko"),
-  );
+  const nominees = payload.standings ?? (payload.winners ?? []).map((w) => ({ ...w, place: 1 }));
+  const rows = [...nominees]
+    .sort(
+      (a, b) =>
+        b.votes - a.votes ||
+        titleOrder(a.department) - titleOrder(b.department) ||
+        a.name.trim().localeCompare(b.name.trim(), "ko") ||
+        a.id.localeCompare(b.id),
+    )
+    .slice(0, 5);
   const [selectedId, select] = useState<string | null>(null);
   const selected = rows.find((row) => row.id === selectedId);
   useEffect(() => {

@@ -16,6 +16,9 @@ it("publishes at most five active nominees with tied ranks and only their approv
     expect(empty[0]?.p).toEqual({ standings: [], winners: [] });
     await tx`insert into private.employees(employee_no,name,department,dob)
       select 'award-fixture-'||n, '동료 '||n, '사원', date '1971-05-01'+n from generate_series(1,21) n`;
+    await tx`update private.employees set department=case employee_no
+      when 'award-fixture-2' then '과장' when 'award-fixture-3' then '부장' when 'award-fixture-5' then '팀장' end
+      where employee_no in ('award-fixture-2','award-fixture-3','award-fixture-5')`;
     // Six nominees receive 4,3,3,2,1,1 votes. The extra voter is inactive.
     await tx`update private.employees set active=false where employee_no='award-fixture-21'`;
     await tx`insert into public.nominations(voter_id,nominee_id,reason)
@@ -43,12 +46,12 @@ it("publishes at most five active nominees with tied ranks and only their approv
     const ranked = award.payload.standings ?? [];
     expect(ranked.map((r) => [r.name, r.votes, r.place])).toEqual([
       ["동료 1", 4, 1],
-      ["동료 2", 3, 2],
       ["동료 3", 3, 2],
+      ["동료 2", 3, 2],
       ["동료 4", 2, 4],
-      ["동료 5", 1, 5],
+      ["동료 6", 1, 5],
     ]);
-    expect(ranked.map((r) => r.reasons)).toEqual([["보여줄 이유"], ["두 번째 동료의 이유"], [], [], []]);
+    expect(ranked.map((r) => r.reasons)).toEqual([["보여줄 이유"], [], ["두 번째 동료의 이유"], [], []]);
     const raw = (await tx`select payload from public.event_public_state where id`)[0]?.payload;
     expect(Object.keys(raw.standings[0]).sort()).toEqual([
       "department",
@@ -63,6 +66,9 @@ it("publishes at most five active nominees with tied ranks and only their approv
     expect((await read()).payload.standings).toBeUndefined();
     await command("undo");
     expect((await read()).payload.standings).toEqual(ranked);
+    // At the cutoff two unlisted titles share the same priority. Their names decide the last place.
+    await tx`update private.employees set department='상무' where employee_no='award-fixture-6'`;
+    expect((await read()).payload.standings?.at(-1)?.name).toBe("동료 5");
     await tx`update private.reason_reviews set approved=false where public_text='보여줄 이유'`;
     expect((await read()).payload.standings?.[0]?.reasons).toEqual([]);
     await tx`update private.employees set active=false where employee_no='award-fixture-1'`;

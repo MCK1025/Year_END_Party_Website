@@ -9,7 +9,7 @@ for (const role of ["employee", "preview"] as const) {
       { name: "윤가람", department: "사원", votes: 5, place: 1 },
       { name: "최다온", department: "과장", votes: 3, place: 2 },
       { name: "김나래", department: "부장", votes: 3, place: 2 },
-      { name: "강다인", department: "과장", votes: 2, place: 4 },
+      { name: "강다인", department: "과장", votes: 3, place: 2 },
       { name: "박소담", department: "주임", votes: 1, place: 5 },
     ];
     const standings = nominees.map((nominee, i) => ({
@@ -66,7 +66,7 @@ for (const role of ["employee", "preview"] as const) {
     }
     const cards = page.getByRole("list", { name: "고마운 동료 순위" }).getByRole("button");
     await expect(cards).toHaveCount(5);
-    await expect(cards.locator("strong")).toHaveText(["김나래", "강다인", "최다온", "박소담", "윤가람"]);
+    await expect(cards.locator("strong")).toHaveText(["윤가람", "김나래", "강다인", "최다온", "박소담"]);
     await expect(page.getByText("늘 도와주셨어요.")).toHaveCount(0);
     await cards.first().scrollIntoViewIfNeeded();
     await page
@@ -97,13 +97,14 @@ for (const role of ["employee", "preview"] as const) {
     await refresh();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(cards).toHaveCount(4);
-    state.payload.standings = standings.map((row) =>
+    const tied = standings.map((row) => ({ ...row, votes: 2, place: 1 }));
+    state.payload.standings = tied.map((row) =>
       row.name === "강다인" ? { ...row, department: "대리" } : row,
     );
     await refresh();
     await expect(cards.locator("strong")).toHaveText(["김나래", "최다온", "강다인", "박소담", "윤가람"]);
     const otherTitles = ["사원", "책임연구원", "반장", "상무", "팀장"];
-    state.payload.standings = standings.map((row, i) => ({ ...row, department: otherTitles[i] ?? "" }));
+    state.payload.standings = tied.map((row, i) => ({ ...row, department: otherTitles[i] ?? "" }));
     await refresh();
     await expect(cards.locator("strong")).toHaveText(["윤가람", "강다인", "김나래", "박소담", "최다온"]);
   });
